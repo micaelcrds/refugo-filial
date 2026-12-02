@@ -333,12 +333,20 @@ footer span{color:var(--muted);font-size:12px}
     </div>
     <div id="msg-box" class="msg-box"></div>
     <div class="field">
-      <label for="inp-file">1. Selecione o relatório exportado do INJET (<code>.xls</code> bruto ou <code>.xlsx</code> formatado)</label>
-      <input type="file" id="inp-file" accept=".xls,.xlsx">
+      <label for="inp-file">1. Selecione um ou vários relatórios exportados do INJET (<code>.xls</code> ou <code>.xlsx</code> · use <code>Ctrl+A</code> para lote)</label>
+      <input type="file" id="inp-file" accept=".xls,.xlsx" multiple>
     </div>
     <div class="preview-box" id="preview-box">
-      <strong style="color:var(--accent)">Resumo lido do arquivo:</strong>
+      <strong style="color:var(--accent)" id="preview-title">Resumo lido do(s) arquivo(s):</strong>
       <div class="preview-grid" id="preview-grid"></div>
+      <div id="batch-list" style="max-height:140px;overflow-y:auto;margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:11px;display:grid;gap:4px"></div>
+      <div id="batch-progress-wrap" style="display:none;margin-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-2);margin-bottom:4px">
+          <span id="batch-progress-lbl">Enviando lote...</span>
+          <span id="batch-progress-pct">0%</span>
+        </div>
+        <div class="bar" style="margin:0"><i id="batch-progress-bar" style="width:0%"></i></div>
+      </div>
     </div>
     <div class="field">
       <label for="inp-pass">2. Senha de administrador para gravação / desfazer</label>
@@ -1968,7 +1976,8 @@ function parseInjetWorkbook(workbook, fileName){
 /* ============================================================================
    MODAL DE UPLOAD, UNDO & SINCRONIZAÇÃO COM GOOGLE APPS SCRIPT
    ============================================================================ */
-let parsedUpload = null;
+let parsedUploads = [];
+let isUploadingBatch = false;
 
 function setMsg(type, text){
   const box = $('#msg-box');
@@ -1981,13 +1990,24 @@ function clearMsg(){
   box.textContent = '';
 }
 
+function addDaysIso(isoStr, days){
+  const [y, m, d] = isoStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days, 12, 0, 0);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
 $('#btn-open-import').onclick = () => {
+  if (isUploadingBatch) return;
   clearMsg();
   $('#inp-api').value = getApiUrl();
   $('#btn-undo-import').disabled = !(STATE && STATE.hasUndo);
   $('#modal-import').classList.add('open');
 };
 $('#btn-close-import').onclick = $('#btn-cancel-import').onclick = () => {
+  if (isUploadingBatch) return;
   $('#modal-import').classList.remove('open');
 };
 $('#btn-toggle-api').onclick = () => {
@@ -1997,50 +2017,91 @@ $('#btn-toggle-api').onclick = () => {
 
 $('#inp-file').onchange = async (e) => {
   clearMsg();
-  parsedUpload = null;
+  parsedUploads = [];
   $('#preview-box').classList.remove('show');
+  $('#batch-progress-wrap').style.display = 'none';
   $('#btn-submit-import').disabled = true;
 
-  const file = e.target.files[0];
-  if (!file) return;
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+
+  setMsg('info', `Lendo e ordenando ${files.length} arquivo(s) selecionado(s)...`);
 
   try {
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: 'array' });
-    const parsed = parseInjetWorkbook(wb, file.name);
+    const list = [];
+    for (const file of files) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const parsed = parseInjetWorkbook(wb, file.name);
 
-    if (!parsed.meta.dataInicio || !parsed.meta.dataFim) {
-      setMsg('err', 'Não foi possível localizar a linha "PERÍODO: DD/MM/AAAA - DD/MM/AAAA" no arquivo. Verifique se é o relatório R086 do INJET.');
-      return;
+      if (!parsed.meta.dataInicio || !parsed.meta.dataFim) {
+        setMsg('err', `Arquivo "${file.name}": não foi possível localizar "PERÍODO: DD/MM/AAAA - DD/MM/AAAA".`);
+        return;
+      }
+      if (parsed.meta.grupoMaquinas && !parsed.meta.grupoMaquinas.toUpperCase().includes('000001-PRINCIPAL')) {
+        setMsg('err', `BLOQUEADO em "${file.name}": Grupo de Máquinas inválido ("${parsed.meta.grupoMaquinas}"). Use "000001-PRINCIPAL".`);
+        return;
+      }
+      if (parsed.products.length === 0) {
+        setMsg('err', `Arquivo "${file.name}": nenhum produto encontrado.`);
+        return;
+      }
+      list.push(parsed);
     }
 
-    // Trava de segurança: valida se o Grupo de Máquinas é 000001-PRINCIPAL
-    if (parsed.meta.grupoMaquinas && !parsed.meta.grupoMaquinas.toUpperCase().includes('000001-PRINCIPAL')) {
-      setMsg('err', `BLOQUEADO: Grupo de Máquinas inválido ("${parsed.meta.grupoMaquinas}"). Exporte o R086 usando "000001-PRINCIPAL".`);
-      return;
+    // Ordena cronologicamente pela data inicial de cada relatório
+    list.sort((a, b) => a.meta.dataInicio.localeCompare(b.meta.dataInicio));
+
+    // Valida continuidade interna entre os próprios arquivos selecionados
+    for (let i = 1; i < list.length; i++) {
+      const prevEnd = list[i - 1].meta.dataFim;
+      const curIni = list[i].meta.dataInicio;
+      const expected = addDaysIso(prevEnd, 1);
+      if (curIni !== expected) {
+        const prevEndBR = prevEnd.split('-').reverse().join('/');
+        const curIniBR = curIni.split('-').reverse().join('/');
+        const expBR = expected.split('-').reverse().join('/');
+        setMsg('err', `Lacuna/sobreposição detectada no lote entre "${list[i - 1].meta.fileName}" (termina em ${prevEndBR}) e "${list[i].meta.fileName}" (inicia em ${curIniBR}). O esperado era ${expBR}.`);
+        return;
+      }
     }
 
-    if (parsed.products.length === 0) {
-      setMsg('err', 'Nenhum produto foi encontrado neste arquivo.');
-      return;
-    }
+    clearMsg();
+    parsedUploads = list;
+    const totalP = list.reduce((acc, item) => acc + item.products.reduce((a, p) => a + p.qtdProd, 0), 0);
+    const totalR = list.reduce((acc, item) => acc + item.products.reduce((a, p) => a + p.qtdRef, 0), 0);
+    const dIniBR = list[0].meta.dataInicio.split('-').reverse().join('/');
+    const dFimBR = list[list.length - 1].meta.dataFim.split('-').reverse().join('/');
 
-    parsedUpload = parsed;
-    const sumP = parsed.products.reduce((a,p)=>a+p.qtdProd, 0);
-    const sumR = parsed.products.reduce((a,p)=>a+p.qtdRef, 0);
-    const dIniBR = parsed.meta.dataInicio.split('-').reverse().join('/');
-    const dFimBR = parsed.meta.dataFim.split('-').reverse().join('/');
+    $('#preview-title').textContent = list.length === 1
+      ? 'Resumo lido do arquivo:'
+      : `Resumo do lote (${list.length} arquivos ordenados cronologicamente):`;
 
     $('#preview-grid').innerHTML = `
-      <div><strong>Período:</strong> ${dIniBR} a ${dFimBR}</div>
-      <div><strong>Produtos:</strong> ${fmt(parsed.products.length)}</div>
-      <div><strong>Produção:</strong> ${fmt(sumP)} pç</div>
-      <div><strong>Refugo:</strong> ${fmt(sumR)} pç (${sumP>0?pc((sumR/sumP)*100):'0,00%'})</div>
+      <div><strong>Período total:</strong> ${dIniBR} a ${dFimBR}</div>
+      <div><strong>Arquivos:</strong> ${list.length}</div>
+      <div><strong>Produção lote:</strong> ${fmt(totalP)} pç</div>
+      <div><strong>Refugo lote:</strong> ${fmt(totalR)} pç (${totalP > 0 ? pc((totalR / totalP) * 100) : '0,00%'})</div>
     `;
+
+    $('#batch-list').innerHTML = list.map((item, idx) => {
+      const iBR = item.meta.dataInicio.split('-').reverse().join('/');
+      const fBR = item.meta.dataFim.split('-').reverse().join('/');
+      const sP = item.products.reduce((a, p) => a + p.qtdProd, 0);
+      const sR = item.products.reduce((a, p) => a + p.qtdRef, 0);
+      return `<div id="b-row-${idx}" style="display:flex;justify-content:space-between;gap:8px;color:var(--ink-2)">
+        <span><strong>#${idx + 1}</strong> ${iBR} a ${fBR} <span style="color:var(--muted)">(${item.meta.fileName})</span></span>
+        <span id="b-st-${idx}" style="white-space:nowrap">${fmt(sR)} ref. · Aguardando</span>
+      </div>`;
+    }).join('');
+
     $('#preview-box').classList.add('show');
+    $('#btn-submit-import').textContent = list.length === 1
+      ? 'Validar e Enviar para Planilha'
+      : `Validar e Enviar Lote (${list.length} arquivos)`;
     $('#btn-submit-import').disabled = false;
   } catch (err) {
-    setMsg('err', 'Erro ao ler o arquivo Excel: ' + err.message);
+    setMsg('err', 'Erro ao ler arquivo(s) Excel: ' + err.message);
   }
 };
 
@@ -2053,7 +2114,7 @@ function applyServerPayload(payload){
 }
 
 $('#btn-submit-import').onclick = async () => {
-  if (!parsedUpload) return;
+  if (!parsedUploads.length || isUploadingBatch) return;
   const apiUrl = ($('#inp-api').value || getApiUrl()).trim();
   const password = $('#inp-pass').value;
 
@@ -2069,37 +2130,68 @@ $('#btn-submit-import').onclick = async () => {
     return;
   }
 
+  isUploadingBatch = true;
   $('#btn-submit-import').disabled = true;
-  setMsg('info', 'Validando continuidade de datas e gravando no Google Sheets...');
+  $('#btn-undo-import').disabled = true;
+  $('#inp-file').disabled = true;
+  $('#batch-progress-wrap').style.display = 'block';
+
+  const total = parsedUploads.length;
+  let lastPayload = null;
 
   try {
-    const resp = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        password,
-        meta: parsedUpload.meta,
-        products: parsedUpload.products,
-        items: parsedUpload.items
-      })
-    });
-    const res = await resp.json();
+    for (let i = 0; i < total; i++) {
+      const item = parsedUploads[i];
+      const pct = Math.round((i / total) * 100);
+      $('#batch-progress-lbl').textContent = `Enviando arquivo ${i + 1} de ${total} (${item.meta.dataInicio.split('-').reverse().join('/')} a ${item.meta.dataFim.split('-').reverse().join('/')})...`;
+      $('#batch-progress-pct').textContent = `${pct}%`;
+      $('#batch-progress-bar').style.width = `${pct}%`;
+      const stEl = $(`#b-st-${i}`);
+      if (stEl) { stEl.textContent = 'Enviando...'; stEl.style.color = 'var(--warn)'; }
+      setMsg('info', `Processando ${i + 1} de ${total} no Google Sheets... Não feche esta janela.`);
 
-    if (!res.ok) {
-      setMsg('err', res.error || 'Falha na importação.');
-      $('#btn-submit-import').disabled = false;
-      return;
+      const resp = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          password,
+          meta: item.meta,
+          products: item.products,
+          items: item.items
+        })
+      });
+      const res = await resp.json();
+
+      if (!res.ok) {
+        if (stEl) { stEl.textContent = 'Erro'; stEl.style.color = 'var(--crit)'; }
+        setMsg('err', `Falha no arquivo #${i + 1} (${item.meta.fileName}): ${res.error || 'Falha na importação.'}`);
+        isUploadingBatch = false;
+        $('#inp-file').disabled = false;
+        $('#btn-submit-import').disabled = false;
+        return;
+      }
+
+      if (stEl) { stEl.textContent = 'Concluído ✓'; stEl.style.color = 'var(--accent)'; }
+      if (res.payload && res.payload.products) {
+        lastPayload = res.payload;
+        localStorage.setItem('tutiplast_refugo_cache', JSON.stringify(res.payload));
+        applyServerPayload(res.payload);
+      }
     }
 
-    setMsg('ok', res.message || 'Dados atualizados com sucesso!');
-    if (res.payload && res.payload.products) {
-      localStorage.setItem('tutiplast_refugo_cache', JSON.stringify(res.payload));
-      applyServerPayload(res.payload);
-    }
-    $('#btn-submit-import').disabled = false;
+    $('#batch-progress-lbl').textContent = `Lote concluído com sucesso!`;
+    $('#batch-progress-pct').textContent = '100%';
+    $('#batch-progress-bar').style.width = '100%';
+    setMsg('ok', total === 1
+      ? 'Dados atualizados com sucesso!'
+      : `Todos os ${total} arquivos foram importados e consolidados em ordem cronológica!`);
   } catch (err) {
-    setMsg('err', 'Erro de comunicação com o Apps Script: ' + err.message);
+    setMsg('err', 'Erro de comunicação com o Apps Script durante o lote: ' + err.message);
+  } finally {
+    isUploadingBatch = false;
+    $('#inp-file').disabled = false;
     $('#btn-submit-import').disabled = false;
+    $('#btn-undo-import').disabled = !(STATE && STATE.hasUndo);
   }
 };
 
