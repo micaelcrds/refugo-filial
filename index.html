@@ -2018,7 +2018,10 @@ function parseInjetWorkbook(workbook, fileName){
   }
 
   let dataInicio = "", dataFim = "", grupoMaquinas = "";
-  for (let r = 0; r < Math.min(20, rows.length); r++) {
+  let colProd = 2, colRef = 3, colLiq = 4, colPct = 5;
+  let colRefugoName = 7, colCausa = 8, colRefugoQtd = 9;
+
+  for (let r = 0; r < Math.min(25, rows.length); r++) {
     const line = rows[r].join(" ");
     const m = /PERÍODO:\s*(\d{2}\/\d{2}\/\d{4})\s*-\s*(\d{2}\/\d{2}\/\d{4})/i.exec(line);
     if (m) {
@@ -2029,14 +2032,43 @@ function parseInjetWorkbook(workbook, fileName){
     if (mg) {
       grupoMaquinas = mg[1].trim();
     }
+    // Detectar automaticamente as colunas de cabeçalho (suporta v3.128.x, v3.132.x, etc.)
+    if (String(rows[r][0] || "").trim() === "PRODUTO") {
+      const hdr = rows[r].map(v => String(v || "").trim().toUpperCase());
+      const subHdr = (rows[r + 1] || []).map(v => String(v || "").trim().toUpperCase());
+      const iP = hdr.indexOf("PRODUZIDA");
+      if (iP !== -1) colProd = iP;
+      const iL = hdr.indexOf("QTD. LÍQUIDA");
+      if (iL !== -1) colLiq = iL;
+      const iCausa = hdr.indexOf("CAUSA");
+      if (iCausa !== -1) {
+        colCausa = iCausa;
+        // REFUGO (defeito) fica imediatamente à esquerda de CAUSA
+        for (let c = iCausa - 1; c >= 0; c--) {
+          if (hdr[c] === "REFUGO") { colRefugoName = c; break; }
+        }
+        // QTD. REFUGADA (C) fica à direita de CAUSA
+        for (let c = iCausa + 1; c < hdr.length; c++) {
+          if (hdr[c] === "REFUGADA" || subHdr[c] === "(C)") { colRefugoQtd = c; break; }
+        }
+      }
+      // QTD. REFUGADA (B) fica entre PRODUZIDA e QTD. LÍQUIDA
+      for (let c = colProd + 1; c < colLiq; c++) {
+        if (hdr[c] === "REFUGADA" || subHdr[c] === "(B)") { colRef = c; break; }
+      }
+      // % DE REFUGO (B/A) fica entre QTD. LÍQUIDA e colRefugoName
+      for (let c = colLiq + 1; c < colRefugoName; c++) {
+        if (hdr[c] === "REFUGO" || subHdr[c] === "(B/A)") { colPct = c; break; }
+      }
+    }
   }
 
   function isHeaderRow(row){
     const v0 = String(row[0] || "").trim();
-    const v2 = String(row[2] || "").trim();
+    const vP = String(row[colProd] || "").trim();
     if (v0 === "TUTIPLAST INDUSTRIA E COMERCIO LTDA" || v0 === "CAUSAS DE REFUGO - MODELO 1 (R086)" || v0 === "PRODUTO") return true;
     if (v0.startsWith("GRUPO DE MÁQUINAS:") || v0.startsWith("HORÁRIOS:") || v0.startsWith("PERÍODO:")) return true;
-    if (v0 === "" && (v2 === "QTD." || v2 === "(A)")) return true;
+    if (v0 === "" && (vP === "QTD." || vP === "(A)")) return true;
     return false;
   }
 
@@ -2049,36 +2081,36 @@ function parseInjetWorkbook(workbook, fileName){
     const v0 = String(row[0] || "").trim();
     if (v0 === "QTD. PRODUZIDA (D)" || v0 === "QTD. REFUGADA (E)" || v0 === "QTD. LÍQUIDA" || v0 === "% DE REFUGO (E/D)") continue;
 
-    const c2 = row[2];
-    const c2Str = String(c2 ?? "").trim();
-    const isNumProd = (typeof c2 === "number" && isFinite(c2)) || (c2Str !== "" && !isNaN(toNum(c2Str)) && /^[\d.,-]+$/.test(c2Str));
+    const cProd = row[colProd];
+    const cProdStr = String(cProd ?? "").trim();
+    const isNumProd = (typeof cProd === "number" && isFinite(cProd)) || (cProdStr !== "" && !isNaN(toNum(cProdStr)) && /^[\d.,-]+$/.test(cProdStr));
 
     if (isNumProd) {
       curProd = {
         prodLines: [v0],
-        qtdProd: toNum(row[2]),
-        qtdRef: toNum(row[3]),
-        qtdLiq: toNum(row[4]),
-        pctRef: toNum(row[5]),
+        qtdProd: toNum(row[colProd]),
+        qtdRef: toNum(row[colRef]),
+        qtdLiq: toNum(row[colLiq]),
+        pctRef: toNum(row[colPct]),
         items: []
       };
       rawProducts.push(curProd);
       curProd.items.push({
-        refLines: [String(row[7] || "").trim()],
-        causa: String(row[8] || "").trim(),
-        qtdRef: toNum(row[9])
+        refLines: [String(row[colRefugoName] || "").trim()],
+        causa: String(row[colCausa] || "").trim(),
+        qtdRef: toNum(row[colRefugoQtd])
       });
-    } else if (String(row[8] || "").trim() !== "" && curProd) {
+    } else if (String(row[colCausa] || "").trim() !== "" && curProd) {
       curProd.items.push({
-        refLines: [String(row[7] || "").trim()],
-        causa: String(row[8] || "").trim(),
-        qtdRef: toNum(row[9])
+        refLines: [String(row[colRefugoName] || "").trim()],
+        causa: String(row[colCausa] || "").trim(),
+        qtdRef: toNum(row[colRefugoQtd])
       });
     } else if (curProd) {
       if (v0 !== "") curProd.prodLines.push(v0);
-      const v7 = String(row[7] || "").trim();
-      if (v7 !== "" && curProd.items.length > 0) {
-        curProd.items[curProd.items.length - 1].refLines.push(v7);
+      const vRefName = String(row[colRefugoName] || "").trim();
+      if (vRefName !== "" && curProd.items.length > 0) {
+        curProd.items[curProd.items.length - 1].refLines.push(vRefName);
       }
     }
   }
