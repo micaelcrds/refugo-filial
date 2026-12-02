@@ -58,6 +58,11 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var
 .filter-group label{color:var(--muted);font-weight:500;white-space:nowrap}
 .filter-select{background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:4px 8px;font:500 12px var(--font-body);cursor:pointer;max-width:230px}
 .filter-select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.preset-pills{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.preset-pills button{background:transparent;border:0;border-right:1px solid var(--line);color:var(--ink-2);padding:4px 10px;font:500 12px var(--font-body);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.preset-pills button:last-child{border-right:0}
+.preset-pills button:hover{color:var(--ink);background:var(--accent-hover)}
+.preset-pills button[aria-pressed=true]{background:var(--accent-dim);color:var(--ink);font-weight:600}
 .filter-badge{margin-left:auto;color:var(--accent);font-size:11px;font-weight:500}
 .btn-import,.btn-export,.btn-theme{background:var(--surface-2);border:1px solid var(--accent-dim);color:var(--accent);border-radius:4px;padding:5px 11px;font:500 12px var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s}
 .btn-import:hover,.btn-export:hover,.btn-theme:hover{background:var(--accent-hover);border-color:var(--accent)}
@@ -179,12 +184,18 @@ footer span{color:var(--muted);font-size:12px}
       </select>
     </div>
     <div class="filter-group">
-      <label for="sel-window">Recorte:</label>
-      <select id="sel-window" class="filter-select">
-        <option value="CUMULATIVE">Acumulado Consolidado</option>
-        <option value="LATEST" disabled>Último Período Importado</option>
-        <option value="CUSTOM">Intervalo Personalizado</option>
-      </select>
+      <label>Período:</label>
+      <div class="preset-pills" id="preset-pills" role="group" aria-label="Filtros pré-definidos de período">
+        <button type="button" data-preset="TOTAL" aria-pressed="true">Total</button>
+        <button type="button" data-preset="WEEK" aria-pressed="false">Semana</button>
+        <button type="button" data-preset="MONTH" aria-pressed="false">Mês</button>
+        <button type="button" data-preset="QUARTER" aria-pressed="false">Trimestre</button>
+        <button type="button" data-preset="SEMESTER" aria-pressed="false">Semestre</button>
+        <button type="button" data-preset="CUSTOM" aria-pressed="false">De / Até</button>
+      </div>
+    </div>
+    <div class="filter-group" id="subperiod-wrap" style="display:none">
+      <select id="sel-subperiod" class="filter-select" aria-label="Selecionar período específico"></select>
     </div>
     <div class="filter-group" id="custom-dates-wrap" style="display:none">
       <label for="inp-date-ini">De:</label>
@@ -193,7 +204,7 @@ footer span{color:var(--muted);font-size:12px}
       <input type="date" id="inp-date-fim" class="filter-select" style="padding:3px 6px">
       <button type="button" id="btn-apply-dates" class="btn-import" style="padding:4px 9px">Filtrar</button>
     </div>
-    <span class="filter-badge" id="filter-status">Escopo: Filial Completa · Acumulado</span>
+    <span class="filter-badge" id="filter-status">Escopo: Filial Completa · Total</span>
   </div>
   <nav id="nav" role="tablist" aria-label="Slides"></nav>
 </header>
@@ -938,7 +949,8 @@ function normText(s){
 
 let RAW_SERVER_PAYLOAD = INITIAL_PAYLOAD;
 let SELECTED_CLIENT = 'ALL';
-let SELECTED_WINDOW = 'CUMULATIVE';
+let SELECTED_PRESET = 'TOTAL'; // 'TOTAL' | 'WEEK' | 'MONTH' | 'QUARTER' | 'SEMESTER' | 'CUSTOM'
+let SELECTED_SUBPERIOD = '';    // chave do item escolhido no #sel-subperiod
 let CUSTOM_DATE_INI = '';
 let CUSTOM_DATE_FIM = '';
 let STATE = null;
@@ -978,39 +990,152 @@ function parseProdMeta(fullName){
 /* ============================================================================
    MOTOR ANALÍTICO: CONVERTE (payload + filtros ativos) EM TODOS OS INDICADORES
    ============================================================================ */
-function computeAnalytics(basePayload, clientFilter, windowFilter){
-  // Selecionar base acumulada, último período importado ou intervalo personalizado (De / Até)
+
+const MONTH_NAMES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function buildPresetOptions(preset, basePayload){
+  const snaps = Array.isArray(basePayload.periodSnapshots) ? basePayload.periodSnapshots : [];
+  const tl = Array.isArray(basePayload.timeline) ? basePayload.timeline : [];
+  const sourceList = snaps.length ? snaps : tl;
+
+  if (preset === 'WEEK') {
+    return sourceList.map((item, idx) => {
+      const sIni = item.isoInicio || (item.periodoInicio || item.inicio || '').split('/').reverse().join('-');
+      const sFim = item.isoFim || (item.periodoFim || item.fim || '').split('/').reverse().join('-');
+      const brIni = sIni.split('-').reverse().join('/');
+      const brFim = sFim.split('-').reverse().join('/');
+      const wkNum = String(idx + 1).padStart(2, '0');
+      return {
+        key: `${sIni}|${sFim}`,
+        label: `S${wkNum} · ${brIni.slice(0,5)} a ${brFim}`,
+        ini: sIni,
+        fim: sFim
+      };
+    });
+  }
+
+  // Coletar anos/meses presentes nos períodos importados (ou ano atual 2026 por padrão)
+  const ymSet = new Set();
+  sourceList.forEach(item => {
+    const sIni = item.isoInicio || (item.periodoInicio || item.inicio || '').split('/').reverse().join('-');
+    const sFim = item.isoFim || (item.periodoFim || item.fim || '').split('/').reverse().join('-');
+    if (sIni && sIni.length >= 7) ymSet.add(sIni.slice(0, 7));
+    if (sFim && sFim.length >= 7) ymSet.add(sFim.slice(0, 7));
+  });
+  if (ymSet.size === 0) ymSet.add('2026-01');
+  const sortedYm = Array.from(ymSet).sort();
+
+  if (preset === 'MONTH') {
+    return sortedYm.map(ym => {
+      const [y, m] = ym.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const ini = `${y}-${String(m).padStart(2,'0')}-01`;
+      const fim = `${y}-${String(m).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
+      return {
+        key: ym,
+        label: `${MONTH_NAMES_PT[m - 1]} / ${y}`,
+        ini,
+        fim
+      };
+    });
+  }
+
+  if (preset === 'QUARTER') {
+    const qMap = new Map();
+    sortedYm.forEach(ym => {
+      const [y, m] = ym.split('-').map(Number);
+      const q = Math.ceil(m / 3);
+      const qKey = `${y}-Q${q}`;
+      if (!qMap.has(qKey)) {
+        const mStart = (q - 1) * 3 + 1;
+        const mEnd = q * 3;
+        const lastDay = new Date(y, mEnd, 0).getDate();
+        const qNames = ['1º Trimestre (Jan–Mar)', '2º Trimestre (Abr–Jun)', '3º Trimestre (Jul–Set)', '4º Trimestre (Out–Dez)'];
+        qMap.set(qKey, {
+          key: qKey,
+          label: `${qNames[q - 1]} · ${y}`,
+          ini: `${y}-${String(mStart).padStart(2,'0')}-01`,
+          fim: `${y}-${String(mEnd).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`
+        });
+      }
+    });
+    return Array.from(qMap.values());
+  }
+
+  if (preset === 'SEMESTER') {
+    const sMap = new Map();
+    sortedYm.forEach(ym => {
+      const [y, m] = ym.split('-').map(Number);
+      const sem = m <= 6 ? 1 : 2;
+      const sKey = `${y}-S${sem}`;
+      if (!sMap.has(sKey)) {
+        const mStart = sem === 1 ? 1 : 7;
+        const mEnd = sem === 1 ? 6 : 12;
+        const lastDay = new Date(y, mEnd, 0).getDate();
+        const sNames = ['1º Semestre (Jan–Jun)', '2º Semestre (Jul–Dez)'];
+        sMap.set(sKey, {
+          key: sKey,
+          label: `${sNames[sem - 1]} · ${y}`,
+          ini: `${y}-${String(mStart).padStart(2,'0')}-01`,
+          fim: `${y}-${String(mEnd).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`
+        });
+      }
+    });
+    return Array.from(sMap.values());
+  }
+
+  return [];
+}
+
+function computeAnalytics(basePayload, clientFilter, presetFilter){
+  // Selecionar base Total (Acumulado) ou filtrar por Semana, Mês, Trimestre, Semestre ou De/Até
   let activeSource = basePayload;
-  if (windowFilter === 'LATEST' && basePayload.latestPeriod && Array.isArray(basePayload.latestPeriod.products)) {
-    activeSource = {
-      ...basePayload,
-      periodoInicio: basePayload.latestPeriod.periodoInicio,
-      periodoFim: basePayload.latestPeriod.periodoFim,
-      products: basePayload.latestPeriod.products,
-      items: basePayload.latestPeriod.items || []
-    };
-  } else if (windowFilter === 'CUSTOM' && CUSTOM_DATE_INI && CUSTOM_DATE_FIM) {
-    const snaps = Array.isArray(basePayload.periodSnapshots) ? basePayload.periodSnapshots : [];
-    const matched = snaps.filter(sp => {
-      const sIni = sp.isoInicio || (sp.periodoInicio ? sp.periodoInicio.split('/').reverse().join('-') : '');
-      const sFim = sp.isoFim || (sp.periodoFim ? sp.periodoFim.split('/').reverse().join('-') : '');
-      return sIni && sFim && sFim >= CUSTOM_DATE_INI && sIni <= CUSTOM_DATE_FIM;
-    });
-    const mergedProds = [];
-    const mergedItems = [];
-    matched.forEach(sp => {
-      (sp.products || []).forEach(p => mergedProds.push(p));
-      (sp.items || []).forEach(it => mergedItems.push(it));
-    });
-    const brIni = CUSTOM_DATE_INI.split('-').reverse().join('/');
-    const brFim = CUSTOM_DATE_FIM.split('-').reverse().join('/');
-    activeSource = {
-      ...basePayload,
-      periodoInicio: brIni,
-      periodoFim: brFim,
-      products: mergedProds,
-      items: mergedItems
-    };
+  let activeWindowLabel = 'Total (Acumulado)';
+
+  if (presetFilter !== 'TOTAL') {
+    let targetIni = '';
+    let targetFim = '';
+
+    if (presetFilter === 'CUSTOM') {
+      targetIni = CUSTOM_DATE_INI;
+      targetFim = CUSTOM_DATE_FIM;
+      if (targetIni && targetFim) {
+        activeWindowLabel = `${targetIni.split('-').reverse().join('/')} a ${targetFim.split('-').reverse().join('/')}`;
+      }
+    } else {
+      const opts = buildPresetOptions(presetFilter, basePayload);
+      const chosen = opts.find(o => o.key === SELECTED_SUBPERIOD) || opts[opts.length - 1];
+      if (chosen) {
+        SELECTED_SUBPERIOD = chosen.key;
+        targetIni = chosen.ini;
+        targetFim = chosen.fim;
+        activeWindowLabel = chosen.label;
+      }
+    }
+
+    if (targetIni && targetFim) {
+      const snaps = Array.isArray(basePayload.periodSnapshots) ? basePayload.periodSnapshots : [];
+      const matched = snaps.filter(sp => {
+        const sIni = sp.isoInicio || (sp.periodoInicio ? sp.periodoInicio.split('/').reverse().join('-') : '');
+        const sFim = sp.isoFim || (sp.periodoFim ? sp.periodoFim.split('/').reverse().join('-') : '');
+        return sIni && sFim && sFim >= targetIni && sIni <= targetFim;
+      });
+      const mergedProds = [];
+      const mergedItems = [];
+      matched.forEach(sp => {
+        (sp.products || []).forEach(p => mergedProds.push(p));
+        (sp.items || []).forEach(it => mergedItems.push(it));
+      });
+      const brIni = matched.length ? (matched[0].periodoInicio || targetIni.split('-').reverse().join('/')) : targetIni.split('-').reverse().join('/');
+      const brFim = matched.length ? (matched[matched.length - 1].periodoFim || targetFim.split('-').reverse().join('/')) : targetFim.split('-').reverse().join('/');
+      activeSource = {
+        ...basePayload,
+        periodoInicio: brIni,
+        periodoFim: brFim,
+        products: mergedProds,
+        items: mergedItems
+      };
+    }
   }
 
   const prodsRaw = activeSource.products || [];
@@ -1264,7 +1389,8 @@ function computeAnalytics(basePayload, clientFilter, windowFilter){
     rawItems: itemsAll,
     availableClients,
     clientFilter,
-    windowFilter,
+    presetFilter,
+    activeWindowLabel,
     minBatchIdx,
     periodoInicio: activeSource.periodoInicio,
     periodoFim: activeSource.periodoFim,
@@ -1294,7 +1420,7 @@ function computeAnalytics(basePayload, clientFilter, windowFilter){
    RENDERIZAÇÃO DE TODOS OS SLIDES A PARTIR DO ESTADO CALCULADO
    ============================================================================ */
 function renderAll(){
-  STATE = computeAnalytics(RAW_SERVER_PAYLOAD, SELECTED_CLIENT, SELECTED_WINDOW);
+  STATE = computeAnalytics(RAW_SERVER_PAYLOAD, SELECTED_CLIENT, SELECTED_PRESET);
   const S = STATE;
   const isEmpty = S.activeCount === 0 && S.totalProd === 0;
 
@@ -1310,19 +1436,30 @@ function renderAll(){
     selCli.value = 'ALL';
   }
 
-  // Atualizar dropdown de Recorte Temporal e inputs de data
-  const selWin = $('#sel-window');
-  const optLatest = selWin.querySelector('option[value="LATEST"]');
-  if (S.hasLatestPeriod && RAW_SERVER_PAYLOAD.latestPeriod) {
-    optLatest.disabled = false;
-    optLatest.textContent = `Último Período (${RAW_SERVER_PAYLOAD.latestPeriod.periodoInicio} a ${RAW_SERVER_PAYLOAD.latestPeriod.periodoFim})`;
-  } else {
-    optLatest.disabled = true;
-    optLatest.textContent = 'Último Período (disponível após próximo envio)';
-    if (SELECTED_WINDOW === 'LATEST') {
-      SELECTED_WINDOW = 'CUMULATIVE';
-      selWin.value = 'CUMULATIVE';
+  // Atualizar estado visual dos botões pré-definidos (Total, Semana, Mês, Trimestre, Semestre, De/Até)
+  document.querySelectorAll('#preset-pills button[data-preset]').forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.preset === SELECTED_PRESET);
+  });
+
+  // Atualizar sub-seletor contextual (Semana / Mês / Trimestre / Semestre)
+  const subWrap = $('#subperiod-wrap');
+  const selSub = $('#sel-subperiod');
+  if (['WEEK', 'MONTH', 'QUARTER', 'SEMESTER'].includes(SELECTED_PRESET)) {
+    const opts = buildPresetOptions(SELECTED_PRESET, RAW_SERVER_PAYLOAD);
+    if (opts.length > 0) {
+      selSub.innerHTML = opts.map(o => `<option value="${o.key}">${o.label}</option>`).join('');
+      if (opts.some(o => o.key === SELECTED_SUBPERIOD)) {
+        selSub.value = SELECTED_SUBPERIOD;
+      } else {
+        SELECTED_SUBPERIOD = opts[opts.length - 1].key;
+        selSub.value = SELECTED_SUBPERIOD;
+      }
+      subWrap.style.display = 'inline-flex';
+    } else {
+      subWrap.style.display = 'none';
     }
+  } else {
+    subWrap.style.display = 'none';
   }
 
   // Inicializar limites min/max dos inputs de data personalizada com base no histórico
@@ -1337,14 +1474,11 @@ function renderAll(){
     if (!CUSTOM_DATE_INI) { CUSTOM_DATE_INI = minIso; $('#inp-date-ini').value = minIso; }
     if (!CUSTOM_DATE_FIM) { CUSTOM_DATE_FIM = maxIso; $('#inp-date-fim').value = maxIso; }
   }
-  $('#custom-dates-wrap').style.display = SELECTED_WINDOW === 'CUSTOM' ? 'inline-flex' : 'none';
+  $('#custom-dates-wrap').style.display = SELECTED_PRESET === 'CUSTOM' ? 'inline-flex' : 'none';
 
   // Badge de escopo ativo
   const scopeCli = SELECTED_CLIENT === 'ALL' ? 'Filial Completa' : `Cliente: ${SELECTED_CLIENT}`;
-  const scopeWin = SELECTED_WINDOW === 'LATEST'
-    ? 'Último Período'
-    : (SELECTED_WINDOW === 'CUSTOM' ? `${S.periodoInicio} a ${S.periodoFim}` : 'Acumulado');
-  $('#filter-status').textContent = `Escopo: ${scopeCli} · ${scopeWin}`;
+  $('#filter-status').textContent = `Escopo: ${scopeCli} · ${S.activeWindowLabel}`;
 
   // Botão Desfazer no modal
   $('#btn-undo-import').disabled = !S.hasUndo;
@@ -2376,11 +2510,25 @@ $('#sel-client').onchange = (e) => {
   SELECTED_CLIENT = e.target.value || 'ALL';
   renderAll();
 };
-$('#sel-window').onchange = (e) => {
-  SELECTED_WINDOW = e.target.value || 'CUMULATIVE';
-  $('#custom-dates-wrap').style.display = SELECTED_WINDOW === 'CUSTOM' ? 'inline-flex' : 'none';
+
+document.querySelectorAll('#preset-pills button[data-preset]').forEach(btn => {
+  btn.onclick = () => {
+    const nextPreset = btn.dataset.preset || 'TOTAL';
+    SELECTED_PRESET = nextPreset;
+    if (['WEEK', 'MONTH', 'QUARTER', 'SEMESTER'].includes(nextPreset)) {
+      const opts = buildPresetOptions(nextPreset, RAW_SERVER_PAYLOAD);
+      // Seleciona automaticamente o período mais recente daquela granularidade
+      SELECTED_SUBPERIOD = opts.length ? opts[opts.length - 1].key : '';
+    }
+    renderAll();
+  };
+});
+
+$('#sel-subperiod').onchange = (e) => {
+  SELECTED_SUBPERIOD = e.target.value || '';
   renderAll();
 };
+
 $('#btn-apply-dates').onclick = () => {
   const d1 = $('#inp-date-ini').value;
   const d2 = $('#inp-date-fim').value;
@@ -2391,7 +2539,7 @@ $('#btn-apply-dates').onclick = () => {
   }
   CUSTOM_DATE_INI = d1;
   CUSTOM_DATE_FIM = d2;
-  SELECTED_WINDOW = 'CUSTOM';
+  SELECTED_PRESET = 'CUSTOM';
   renderAll();
 };
 
