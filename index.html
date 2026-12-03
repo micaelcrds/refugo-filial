@@ -167,7 +167,7 @@ footer span{color:var(--muted);font-size:12px}
 <div class="wrap">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v13</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v14</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -957,6 +957,32 @@ let STATE = null;
 const charts = {};
 let n5 = true;
 let cur = 1;
+
+function saveLocalCache(payload){
+  try {
+    if (!payload || !payload.products || payload.products.length === 0) {
+      localStorage.removeItem('tutiplast_refugo_cache');
+      return;
+    }
+    // Guarda apenas o consolidado leve no localStorage (o histórico completo das 48+ semanas fica no Google Sheets)
+    const light = {
+      ok: true,
+      periodoInicio: payload.periodoInicio,
+      periodoFim: payload.periodoFim,
+      ultimaAtualizacao: payload.ultimaAtualizacao,
+      products: payload.products,
+      items: payload.items,
+      timeline: payload.timeline || [],
+      clientMap: payload.clientMap || {},
+      actionPlan: payload.actionPlan || {},
+      hasUndo: !!payload.hasUndo
+    };
+    localStorage.setItem('tutiplast_refugo_cache', JSON.stringify(light));
+  } catch (e) {
+    // Se ainda exceder a cota do navegador, remove o cache local sem interromper a operação
+    try { localStorage.removeItem('tutiplast_refugo_cache'); } catch(_) {}
+  }
+}
 
 function getApiUrl(){
   return localStorage.getItem('tutiplast_refugo_api') || DEFAULT_API_URL;
@@ -2341,7 +2367,7 @@ $('#btn-submit-import').onclick = async () => {
       if (stEl) { stEl.textContent = 'Concluído ✓'; stEl.style.color = 'var(--accent)'; }
       if (res.payload && res.payload.products) {
         lastPayload = res.payload;
-        localStorage.setItem('tutiplast_refugo_cache', JSON.stringify(res.payload));
+        saveLocalCache(res.payload);
         applyServerPayload(res.payload);
       }
     }
@@ -2396,7 +2422,7 @@ $('#btn-undo-import').onclick = async () => {
     }
     setMsg('ok', res.message || 'Última importação desfeita!');
     if (res.payload) {
-      localStorage.setItem('tutiplast_refugo_cache', JSON.stringify(res.payload));
+      saveLocalCache(res.payload);
       applyServerPayload(res.payload);
     }
   } catch (err) {
@@ -2659,7 +2685,7 @@ async function boot(){
         if (remote.products.length === 0) {
           localStorage.removeItem('tutiplast_refugo_cache');
         } else {
-          localStorage.setItem('tutiplast_refugo_cache', JSON.stringify(remote));
+          saveLocalCache(remote);
         }
         applyServerPayload(remote);
       }
