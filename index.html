@@ -162,6 +162,21 @@ footer span{color:var(--muted);font-size:12px}
 .btn-pri:disabled{opacity:.45;cursor:not-allowed}
 
 
+
+/* Busca global por Produto */
+.prod-search-wrap{position:relative;display:inline-flex;align-items:center}
+.prod-search-inp{background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:4px 24px 4px 8px;font:500 12px var(--font-body);width:210px;transition:border-color .15s,width .15s}
+.prod-search-inp:focus{border-color:var(--accent);width:250px}
+.prod-search-inp::placeholder{color:var(--muted);font-weight:400}
+.prod-search-clr{position:absolute;right:5px;background:none;border:0;color:var(--muted);font-size:14px;line-height:1;cursor:pointer;padding:2px 4px;display:none}
+.prod-search-clr:hover{color:var(--ink)}
+.prod-ac-panel{position:absolute;top:calc(100% + 4px);left:0;z-index:35;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.38);width:360px;max-height:260px;overflow-y:auto;padding:4px;display:none}
+.prod-ac-panel.open{display:block}
+.prod-ac-item{padding:6px 8px;border-radius:4px;cursor:pointer;font-size:11.5px;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.prod-ac-item:last-child{border-bottom:0}
+.prod-ac-item:hover{background:var(--surface-2);color:var(--ink)}
+.prod-ac-item strong{color:var(--accent);font-family:var(--font-display)}
+
 /* Multi-select de Clientes */
 .ms-wrap{position:relative;display:inline-block}
 .ms-btn{background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:4px 10px;font:500 12px var(--font-body);cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -233,7 +248,7 @@ footer span{color:var(--muted);font-size:12px}
 <div class="wrap">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v16</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v17</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -256,6 +271,14 @@ footer span{color:var(--muted);font-size:12px}
           </div>
           <div class="ms-list" id="ms-client-list"></div>
         </div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label for="inp-prod-search">Produto:</label>
+      <div class="prod-search-wrap" id="prod-search-wrap">
+        <input type="text" id="inp-prod-search" class="prod-search-inp" placeholder="Código SAP ou descrição..." autocomplete="off">
+        <button type="button" id="btn-prod-clear" class="prod-search-clr" title="Limpar busca de produto" aria-label="Limpar busca de produto">×</button>
+        <div class="prod-ac-panel" id="prod-ac-panel"></div>
       </div>
     </div>
     <div class="filter-group">
@@ -529,7 +552,7 @@ footer span{color:var(--muted);font-size:12px}
 /* ============================================================================
    CONFIGURAÇÃO DA API (COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT APÓS IMPLANTAR)
    ============================================================================ */
-const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbybBrphqdD2_mi8d2klYVOZhud7oRoEARi5PeLeGh-ZT3HPb2uTvnW6kPPfoSW90Dwv1Q/exec"; // Ex: "https://script.google.com/macros/s/AKfycbx.../exec"
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbybBrphqdD2_mi8d2klYVOZhud7oRoEARi5PeLeGh-ZT3HPb2uTvnW6kPPfoSW90Dwv1Q/exec";
 
 const INITIAL_PAYLOAD = {
   ok: true,
@@ -1091,6 +1114,7 @@ function normText(s){
 
 let RAW_SERVER_PAYLOAD = INITIAL_PAYLOAD;
 let SELECTED_CLIENTS = [];      // [] = Todos os Clientes; ['HONDA','LG'] = múltiplos clientes selecionados
+let PRODUCT_QUERY = '';         // termo de busca global por código SAP ou descrição do produto
 let SELECTED_PRESET = 'TOTAL';  // 'TOTAL' | 'WEEK' | 'MONTH' | 'QUARTER' | 'SEMESTER' | 'CUSTOM'
 let SELECTED_SUBPERIOD = '';    // chave do item escolhido no #sel-subperiod
 let CUSTOM_DATE_INI = '';
@@ -1261,16 +1285,24 @@ function buildPresetOptions(preset, basePayload){
 }
 
 function getClientFilterLabel(clientsArr){
-  if (!clientsArr || clientsArr.length === 0) return 'Filial Completa';
-  if (clientsArr.length === 1) return `Cliente: ${clientsArr[0]}`;
-  if (clientsArr.length <= 3) return `Clientes (${clientsArr.length}): ${clientsArr.join(', ')}`;
-  return `Clientes (${clientsArr.length} selecionados)`;
+  let base = 'Filial Completa';
+  if (clientsArr && clientsArr.length === 1) base = `Cliente: ${clientsArr[0]}`;
+  else if (clientsArr && clientsArr.length > 1 && clientsArr.length <= 3) base = `Clientes (${clientsArr.length}): ${clientsArr.join(', ')}`;
+  else if (clientsArr && clientsArr.length > 3) base = `Clientes (${clientsArr.length} selecionados)`;
+  if (PRODUCT_QUERY && PRODUCT_QUERY.trim()) {
+    return `${base} · Produto: "${PRODUCT_QUERY.trim()}"`;
+  }
+  return base;
 }
 
 function getClientFileTag(clientsArr){
-  if (!clientsArr || clientsArr.length === 0) return '';
-  if (clientsArr.length === 1) return `_${clientsArr[0].replace(/[^A-Z0-9]/gi, '_')}`;
-  return `_${clientsArr.length}_CLIENTES`;
+  let tag = '';
+  if (clientsArr && clientsArr.length === 1) tag = `_${clientsArr[0].replace(/[^A-Z0-9]/gi, '_')}`;
+  else if (clientsArr && clientsArr.length > 1) tag = `_${clientsArr.length}_CLIENTES`;
+  if (PRODUCT_QUERY && PRODUCT_QUERY.trim()) {
+    tag += `_PROD_${PRODUCT_QUERY.trim().replace(/[^A-Z0-9]/gi, '_').slice(0, 20)}`;
+  }
+  return tag;
 }
 
 function computeAnalytics(basePayload, clientFilterArr, presetFilter, overrideCustomRange){
@@ -1387,13 +1419,27 @@ function computeAnalytics(basePayload, clientFilterArr, presetFilter, overrideCu
   const hasCliFilter = Array.isArray(clientFilterArr) && clientFilterArr.length > 0;
   const cliFilterSet = new Set(hasCliFilter ? clientFilterArr : []);
 
-  // Aplicar filtro de Cliente(s) se selecionado(s)
-  const prodsAll = hasCliFilter
+  const prodQueryNorm = normText(PRODUCT_QUERY);
+  const matchesProdQuery = (pObj) => {
+    if (!prodQueryNorm) return true;
+    const hay = normText(`${pObj.code} ${pObj.desc} ${pObj.produto}`);
+    return hay.includes(prodQueryNorm);
+  };
+
+  // Lista de produtos disponíveis no recorte de cliente(s) para o autocomplete da busca
+  const clientScopedProds = (hasCliFilter
     ? allConsolidatedProds.filter(p => cliFilterSet.has(p.client))
-    : allConsolidatedProds;
-  const itemsAll = hasCliFilter
+    : allConsolidatedProds
+  ).filter(p => p.qtdProd > 0 || p.qtdRef > 0)
+   .sort((a,b) => b.qtdRef - a.qtdRef);
+
+  // Aplicar filtro de Cliente(s) e Busca por Produto
+  const prodsAll = clientScopedProds.filter(matchesProdQuery);
+  const matchedProdKeys = new Set(prodsAll.map(p => p.canonicalKey));
+  const itemsAll = (hasCliFilter
     ? canonItems.filter(it => cliFilterSet.has(it.client))
-    : canonItems;
+    : canonItems
+  ).filter(it => !prodQueryNorm || matchedProdKeys.has(it.canonicalKey));
 
   const activeProds = prodsAll.filter(p => (p.qtdProd > 0 || p.qtdRef > 0));
   const totalProd = prodsAll.reduce((a,p)=>a + p.qtdProd, 0);
@@ -1575,6 +1621,7 @@ function computeAnalytics(basePayload, clientFilterArr, presetFilter, overrideCu
     rawProducts: prodsAll,
     rawItems: itemsAll,
     availableClients,
+    clientScopedProds,
     clientFilterArr: hasCliFilter ? clientFilterArr : [],
     presetFilter,
     activeWindowLabel,
@@ -1714,10 +1761,14 @@ function renderAll(){
   $('#k-idx-sub').textContent = isEmpty ? 'Período: aguardando importação' : `Período: ${S.periodoInicio} a ${S.periodoFim}`;
 
   const ratioProd = S.stProdRef.med > 0 ? (S.stProdRef.mean / S.stProdRef.med) : 0;
-  const scopeNoun = SELECTED_CLIENTS.length === 0 ? 'A filial' : (SELECTED_CLIENTS.length === 1 ? `O cliente ${SELECTED_CLIENTS[0]}` : `O grupo selecionado (${SELECTED_CLIENTS.length} clientes)`);
+  const scopeNoun = PRODUCT_QUERY.trim()
+    ? (S.activeCount === 1 ? `O produto ${S.rawProducts[0]?.code || PRODUCT_QUERY.trim()}` : `O filtro "${PRODUCT_QUERY.trim()}" (${S.activeCount} produtos)`)
+    : (SELECTED_CLIENTS.length === 0 ? 'A filial' : (SELECTED_CLIENTS.length === 1 ? `O cliente ${SELECTED_CLIENTS[0]}` : `O grupo selecionado (${SELECTED_CLIENTS.length} clientes)`));
   $('#h1').textContent = isEmpty
-    ? 'Base zerada: importe um relatório do INJET (R086) para iniciar a análise'
-    : `${scopeNoun} refuga ${pc(S.globalIdx)}, com média por produto ${ratioProd.toFixed(1).replace('.',',')} vezes a mediana: poucos moldes concentram a perda`;
+    ? (PRODUCT_QUERY.trim() ? `Nenhum produto encontrado para "${PRODUCT_QUERY.trim()}" no recorte atual` : 'Base zerada: importe um relatório do INJET (R086) para iniciar a análise')
+    : (S.activeCount === 1
+        ? `${scopeNoun} (${S.rawProducts[0]?.desc || ''}) apresenta índice de ${pc(S.globalIdx)} com ${fmt(S.totalRef)} peças refugadas`
+        : `${scopeNoun} refuga ${pc(S.globalIdx)}, com média por produto ${ratioProd.toFixed(1).replace('.',',')} vezes a mediana: poucos moldes concentram a perda`);
 
   // Comparativo Esquerda vs Direita (Honda vs Demais, ou Cliente Selecionado vs Restante da Filial)
   $('#h-cmp').textContent = `${S.cmpLeftLabel} contra ${S.cmpRightLabel.toLowerCase()}`;
@@ -3063,7 +3114,71 @@ document.addEventListener('click', () => {
     p.classList.remove('open');
     $('#btn-client-ms').setAttribute('aria-expanded', 'false');
   }
+  const ac = $('#prod-ac-panel');
+  if (ac && ac.classList.contains('open')) {
+    ac.classList.remove('open');
+  }
 });
+
+function renderProdAutocomplete(){
+  const panel = $('#prod-ac-panel');
+  if (!STATE || !STATE.clientScopedProds) { panel.classList.remove('open'); return; }
+  const q = normText($('#inp-prod-search').value || '');
+  if (!q) {
+    panel.classList.remove('open');
+    return;
+  }
+  const matches = STATE.clientScopedProds
+    .filter(p => normText(`${p.code} ${p.desc} ${p.produto}`).includes(q))
+    .slice(0, 15);
+
+  if (!matches.length) {
+    panel.innerHTML = `<div class="prod-ac-item" style="color:var(--muted);cursor:default">Nenhum produto encontrado para "${$('#inp-prod-search').value}"</div>`;
+    panel.classList.add('open');
+    return;
+  }
+
+  panel.innerHTML = matches.map(p => `
+    <div class="prod-ac-item" data-code="${p.code}">
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <strong>${p.code}</strong>
+        <span style="color:var(--muted)">${p.client} · ${fmt(p.qtdRef)} ref. (${pc(p.qtdProd>0?(p.qtdRef/p.qtdProd)*100:0)})</span>
+      </div>
+      <div style="color:var(--ink);margin-top:2px">${p.desc}</div>
+    </div>
+  `).join('');
+
+  panel.querySelectorAll('.prod-ac-item[data-code]').forEach(el => {
+    el.onclick = () => {
+      const code = el.dataset.code;
+      $('#inp-prod-search').value = code;
+      PRODUCT_QUERY = code;
+      $('#btn-prod-clear').style.display = 'inline-block';
+      panel.classList.remove('open');
+      renderAll();
+    };
+  });
+  panel.classList.add('open');
+}
+
+$('#inp-prod-search').oninput = (e) => {
+  PRODUCT_QUERY = e.target.value || '';
+  $('#btn-prod-clear').style.display = PRODUCT_QUERY ? 'inline-block' : 'none';
+  renderAll();
+  renderProdAutocomplete();
+};
+$('#inp-prod-search').onfocus = () => {
+  if ($('#inp-prod-search').value.trim()) renderProdAutocomplete();
+};
+$('#prod-search-wrap').onclick = (e) => e.stopPropagation();
+$('#btn-prod-clear').onclick = () => {
+  $('#inp-prod-search').value = '';
+  PRODUCT_QUERY = '';
+  $('#btn-prod-clear').style.display = 'none';
+  $('#prod-ac-panel').classList.remove('open');
+  renderAll();
+};
+
 $('#inp-client-search').oninput = () => {
   if (STATE) renderClientMultiSelect(STATE.availableClients);
 };
