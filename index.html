@@ -160,6 +160,47 @@ footer span{color:var(--muted);font-size:12px}
 .btn-undo:disabled{opacity:.4;cursor:not-allowed}
 .btn-pri{background:var(--accent);border:0;color:var(--accent-ink);border-radius:4px;padding:8px 16px;font:600 13px var(--font-body);cursor:pointer}
 .btn-pri:disabled{opacity:.45;cursor:not-allowed}
+
+/* ============================================================================
+   LAYOUT DE IMPRESSÃO / RELATÓRIO EXECUTIVO PDF (MÁXIMO 2 PÁGINAS A4)
+   ============================================================================ */
+#print-report{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm 11mm}
+  html,body{background:#ffffff !important;color:#0f172a !important;padding:0 !important;margin:0 !important;font-size:9.5pt;line-height:1.32;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body::before,.wrap,.modal-backdrop{display:none !important}
+  #print-report{display:block !important;width:100%}
+  .pr-page{page-break-after:always;break-after:page}
+  .pr-page:last-child{page-break-after:auto;break-after:auto}
+  .pr-hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f8b87;padding-bottom:6px;margin-bottom:10px}
+  .pr-hdr h1{font:700 14pt var(--font-display);margin:0;color:#0f172a}
+  .pr-hdr .pr-sub{font-size:8.5pt;color:#475569;margin-top:2px}
+  .pr-hdr .pr-meta{text-align:right;font-size:8pt;color:#475569}
+  .pr-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .pr-kpi{border:1px solid #cbd5e1;border-radius:4px;padding:7px 9px;background:#f8fafc}
+  .pr-kpi .l{font-size:7.5pt;text-transform:uppercase;color:#64748b;font-weight:600;letter-spacing:.04em}
+  .pr-kpi .v{font:700 15pt var(--font-display);color:#0f172a;margin:2px 0}
+  .pr-kpi.hot .v{color:#b45309}
+  .pr-kpi .s{font-size:7.5pt;color:#475569}
+  .pr-sec{margin-bottom:9px}
+  .pr-sec h2{font:700 10pt var(--font-display);text-transform:uppercase;letter-spacing:.05em;color:#0f8b87;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin:0 0 6px;max-width:none}
+  .pr-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pr-box{border:1px solid #e2e8f0;border-radius:4px;padding:7px 9px;background:#ffffff}
+  .pr-box h3{font:600 9pt var(--font-display);margin:0 0 4px;color:#0f172a}
+  .pr-bullets{margin:0;padding-left:14px;font-size:8.2pt;color:#334155}
+  .pr-bullets li{margin-bottom:3px}
+  .pr-tbl{width:100%;border-collapse:collapse;font-size:7.8pt;font-variant-numeric:tabular-nums}
+  .pr-tbl th,.pr-tbl td{padding:3.5px 5px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap}
+  .pr-tbl th{background:#f1f5f9 !important;color:#334155 !important;font-weight:600;font-size:7.2pt;text-transform:uppercase}
+  .pr-tbl th.l,.pr-tbl td.l{text-align:left;white-space:normal}
+  .pr-tbl tr.hi td{background:#fef2f2 !important;font-weight:600}
+  .pr-badge{display:inline-block;padding:1px 5px;border-radius:3px;font-size:7pt;font-weight:600;background:#e2e8f0;color:#1e293b}
+  .pr-badge.crit{background:#fee2e2;color:#b91c1c}
+  .pr-badge.warn{background:#fef3c7;color:#92400e}
+  .pr-badge.ok{background:#ccfbf1;color:#115e59}
+  .pr-foot{margin-top:6px;padding-top:4px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-size:7.5pt;color:#64748b}
+}
+
 </style>
 </head>
 <body>
@@ -167,12 +208,13 @@ footer span{color:var(--muted);font-size:12px}
 <div class="wrap">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v14</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v15</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
-      <button class="btn-export" id="btn-export-xlsx" title="Exportar base consolidada atual para Excel (.xlsx)" disabled>↓ Baixar Planilha</button>
-      <button class="btn-export" id="btn-export-html" title="Baixar cópia offline da apresentação (.html) com os dados atuais" disabled>↓ Baixar Relatório</button>
+      <button class="btn-export" id="btn-export-pdf" title="Gerar relatório executivo em PDF (máx. 2 páginas A4) do recorte selecionado" disabled>↓ Gerar PDF (2 págs)</button>
+      <button class="btn-export" id="btn-export-xlsx" title="Exportar base consolidada atual para Excel (.xlsx)" disabled>↓ Planilha (.xlsx)</button>
+      <button class="btn-export" id="btn-export-html" title="Baixar painel interativo offline (.html) somente com o período selecionado" disabled>↓ Painel (.html)</button>
       <button class="btn-import" id="btn-open-import" title="Importar relatório R086 (.xls ou .xlsx) do INJET">↑ Atualizar Base (INJET)</button>
     </div>
   </div>
@@ -380,6 +422,10 @@ footer span{color:var(--muted);font-size:12px}
     </div>
   </div>
 </div>
+
+
+<!-- RELATÓRIO EXECUTIVO PARA IMPRESSÃO / PDF (2 PÁGINAS A4) -->
+<div id="print-report" aria-hidden="true"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -1513,6 +1559,7 @@ function renderAll(){
   $('#hdr-text').textContent = isEmpty
     ? 'Base vazia · Nenhum dado importado na planilha'
     : `${S.periodoInicio} a ${S.periodoFim} · ${S.activeCount} produtos ativos · ${S.cliCount} cliente(s) · ${S.causesCount} causas`;
+  $('#btn-export-pdf').disabled = isEmpty;
   $('#btn-export-xlsx').disabled = isEmpty;
   $('#btn-export-html').disabled = isEmpty;
 
@@ -2528,16 +2575,54 @@ function exportReportXlsx(){
 $('#btn-export-xlsx').onclick = exportReportXlsx;
 
 function exportReportHtml(){
-  if (!STATE || !RAW_SERVER_PAYLOAD || !STATE.rawProducts || STATE.rawProducts.length === 0) return;
+  if (!STATE || !STATE.rawProducts || STATE.rawProducts.length === 0) return;
   const S = STATE;
+
+  // Monta um payload isolado contendo SOMENTE o recorte (período e cliente) ativo na tela
+  const filteredProducts = S.rawProducts.map(p => ({
+    produto: p.produto,
+    qtdProd: p.qtdProd,
+    qtdRef: p.qtdRef,
+    qtdLiq: p.qtdLiq,
+    pctRef: p.qtdProd > 0 ? Number(((p.qtdRef / p.qtdProd) * 100).toFixed(2)) : 0
+  }));
+
+  const filteredItems = S.rawItems.map(it => ({
+    produto: it.produto,
+    refugo: it.refugo,
+    causa: it.causa,
+    qtdRef: it.qtdRef
+  }));
+
+  const isoIni = String(S.periodoInicio || '').split('/').reverse().join('-');
+  const isoFim = String(S.periodoFim || '').split('/').reverse().join('-');
+  const filteredTimeline = (S.timeline || []).filter(t => {
+    const tI = t.isoInicio || String(t.inicio || '').split('/').reverse().join('-');
+    const tF = t.isoFim || String(t.fim || '').split('/').reverse().join('-');
+    return (!isoIni || !isoFim) ? true : (tF >= isoIni && tI <= isoFim);
+  });
+
   const snapshotPayload = {
-    ...RAW_SERVER_PAYLOAD,
     ok: true,
+    periodoInicio: S.periodoInicio,
+    periodoFim: S.periodoFim,
+    ultimaAtualizacao: S.ultimaAtualizacao || '',
+    products: filteredProducts,
+    items: filteredItems,
+    timeline: filteredTimeline,
+    periodSnapshots: [],
+    latestPeriod: null,
+    clientMap: DYNAMIC_CLIENT_MAP,
+    actionPlan: S.actionPlan || {},
     hasUndo: false
   };
   const serialized = JSON.stringify(snapshotPayload).replace(/<\/script/gi, '<\\/script');
 
   let docHtml = '<!doctype html>\n' + document.documentElement.outerHTML;
+  // Zera DEFAULT_API_URL no HTML exportado e limpa localStorage cache para não sobrescrever o recorte com o ano inteiro
+  docHtml = docHtml.replace(/const DEFAULT_API_URL\s*=\s*"[^"]*";/, 'const DEFAULT_API_URL = "";');
+  docHtml = docHtml.replace(/localStorage\.getItem\('tutiplast_refugo_api'\)/g, '""');
+  docHtml = docHtml.replace(/localStorage\.getItem\('tutiplast_refugo_cache'\)/g, 'null');
   docHtml = docHtml.replace(
     /const INITIAL_PAYLOAD\s*=\s*[\s\S]*?;\s*\n/,
     `const INITIAL_PAYLOAD = ${serialized};\n`
@@ -2547,7 +2632,8 @@ function exportReportHtml(){
 
   const safeIni = String(S.periodoInicio || "").replace(/\//g, ".");
   const safeFim = String(S.periodoFim || "").replace(/\//g, ".");
-  const fileName = `APRESENTACAO_REFUGO_FILIAL_${safeIni}_ATE_${safeFim}.html`;
+  const tagCli = SELECTED_CLIENT === 'ALL' ? '' : `_${SELECTED_CLIENT.replace(/[^A-Z0-9]/gi, '_')}`;
+  const fileName = `PAINEL_REFUGO${tagCli}_${safeIni}_ATE_${safeFim}.html`;
 
   const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -2561,6 +2647,249 @@ function exportReportHtml(){
 }
 
 $('#btn-export-html').onclick = exportReportHtml;
+
+function exportReportPdf(){
+  if (!STATE || !STATE.rawProducts || STATE.rawProducts.length === 0) return;
+  const S = STATE;
+  const scopeCli = SELECTED_CLIENT === 'ALL' ? 'Filial Completa (Todos os Clientes)' : `Cliente: ${SELECTED_CLIENT}`;
+  const nowBr = new Date().toLocaleString('pt-BR');
+  const ratioProd = S.stProdRef.med > 0 ? (S.stProdRef.mean / S.stProdRef.med).toFixed(1).replace('.', ',') : '0,0';
+
+  // Top 8 Causas (Pareto)
+  const top8C = S.causesList.slice(0, 8);
+  let cumC = 0;
+  const rowsPareto = top8C.map((c, idx) => {
+    cumC += c.qtd;
+    const pct = S.totalCauseRef > 0 ? (c.qtd / S.totalCauseRef) * 100 : 0;
+    const pctCum = S.totalCauseRef > 0 ? (cumC / S.totalCauseRef) * 100 : 0;
+    return `<tr class="${idx < 5 ? 'hi' : ''}">
+      <td>${idx + 1}</td>
+      <td class="l"><strong>${c.name}</strong> <span style="color:#64748b">(${c.code})</span></td>
+      <td>${fmt(c.qtd)}</td>
+      <td>${pc(pct)}</td>
+      <td>${pc(pctCum)}</td>
+      <td>${c.prodsCount}</td>
+    </tr>`;
+  }).join('');
+
+  // Top 8 Clientes
+  const top8Cli = S.cliList.slice(0, 8);
+  const rowsCli = top8Cli.map((f, idx) => {
+    const pctTot = S.totalRef > 0 ? (f.ref / S.totalRef) * 100 : 0;
+    const isCrit = f.idx > S.globalIdx * 2;
+    return `<tr class="${isCrit ? 'hi' : ''}">
+      <td>${idx + 1}</td>
+      <td class="l"><strong>${f.client}</strong></td>
+      <td>${f.prods}</td>
+      <td>${fmt(f.prod)}</td>
+      <td>${fmt(f.ref)}</td>
+      <td>${pc(f.idx)}</td>
+      <td>${pc(pctTot, 1)}</td>
+    </tr>`;
+  }).join('');
+
+  // Top 10 Produtos Críticos (Volume)
+  const rowsProd = S.top10Vol.map((p, idx) => {
+    const pm = S.top5List[idx];
+    const mainCause = pm && pm.top5[0] ? `${pm.top5[0][0]} (${pm.top5[0][1]})` : '—';
+    return `<tr class="${p.inBoth ? 'hi' : ''}">
+      <td>${idx + 1}</td>
+      <td class="l"><strong>${p.code}</strong> · ${p.desc.slice(0, 34)}</td>
+      <td class="l">${p.client}</td>
+      <td>${fmt(p.qtdProd)}</td>
+      <td>${fmt(p.qtdRef)}</td>
+      <td>${pc(p.idx)}</td>
+      <td class="l">${mainCause}</td>
+    </tr>`;
+  }).join('');
+
+  // Plano 5W2H (Top 4 frentes)
+  const top4C = S.causesList.slice(0, 4);
+  const denCau = S.totalCauseRef || 1;
+  const rows5W2H = top4C.map((c, idx) => {
+    const nKey = normText(c.name);
+    const pb = CAUSE_PLAYBOOK[nKey] || {
+      what: `Contenção e redução de ${c.name}`,
+      how: `Investigar causas raiz de ${c.name} nos moldes líderes e revisar parâmetros.`,
+      quem: 'Eng. Processos / Qualidade / Produção',
+      quando: '30 dias',
+      meta: '−30% a −40%'
+    };
+    const sheetPlan = S.actionPlan[nKey] || {};
+    const status = sheetPlan.status || 'Em andamento';
+    const quem = sheetPlan.quem || pb.quem;
+    const quando = sheetPlan.quando || pb.quando;
+    const meta = sheetPlan.meta || pb.meta;
+    const cfMap = S.causeCliMap.get(c.name);
+    const topClis = cfMap
+      ? Array.from(cfMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([cli, q]) => `${cli} (${fmt(q)})`).join(', ')
+      : 'Todos';
+    return `<tr>
+      <td class="l"><strong>${idx + 1}. ${pb.what}</strong><br><span style="color:#64748b">Causa: ${c.name} · ${fmt(c.qtd)} pç (${pc((c.qtd/denCau)*100,1)})</span></td>
+      <td class="l">${topClis}</td>
+      <td class="l">${pb.how}</td>
+      <td class="l">${quem}<br><span style="color:#64748b">Prazo: ${quando}</span></td>
+      <td class="l"><span class="pr-badge ok">${status}</span><br><strong>${meta}</strong></td>
+    </tr>`;
+  }).join('');
+
+  // Simulação de Ganhos (5 causas)
+  const sum5 = S.causesList.slice(0, 5).reduce((a,c)=>a+c.qtd, 0);
+  const idxFn = x => S.totalProd > 0 ? ((S.totalRef - x) / S.totalProd) * 100 : 0;
+
+  $('#print-report').innerHTML = `
+    <!-- PÁGINA 1: SUMÁRIO EXECUTIVO, PARETO DE CAUSAS E CLIENTES -->
+    <div class="pr-page">
+      <div class="pr-hdr">
+        <div>
+          <h1>Relatório Executivo de Refugo · Injeção Termoplástica</h1>
+          <div class="pr-sub">Tutiplast Indústria e Comércio Ltda · Grupo 000001-PRINCIPAL · ${scopeCli}</div>
+        </div>
+        <div class="pr-meta">
+          <strong>Período: ${S.periodoInicio} a ${S.periodoFim}</strong><br>
+          Recorte: ${S.activeWindowLabel} · Emitido em ${nowBr}
+        </div>
+      </div>
+
+      <div class="pr-kpis">
+        <div class="pr-kpi">
+          <div class="l">Produção Bruta</div>
+          <div class="v">${(S.totalProd / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} M</div>
+          <div class="s">${fmt(S.totalProd)} peças · ${S.activeCount} produtos</div>
+        </div>
+        <div class="pr-kpi">
+          <div class="l">Produção Boa</div>
+          <div class="v">${(S.totalLiq / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} M</div>
+          <div class="s">${fmt(S.totalLiq)} peças (${pc(100 - S.globalIdx)})</div>
+        </div>
+        <div class="pr-kpi hot">
+          <div class="l">Refugo Total</div>
+          <div class="v">${fmt(S.totalRef)}</div>
+          <div class="s">peças refugadas no recorte</div>
+        </div>
+        <div class="pr-kpi hot">
+          <div class="l">Índice Global</div>
+          <div class="v">${pc(S.globalIdx)}</div>
+          <div class="s">Média simples/prod: ${pc(S.stProdIdx.mean)}</div>
+        </div>
+      </div>
+
+      <div class="pr-sec">
+        <h2>1. Diagnóstico Executivo e Comparativo</h2>
+        <div class="pr-grid2">
+          <div class="pr-box">
+            <h3>${S.cmpLeftLabel} vs. ${S.cmpRightLabel}</h3>
+            <ul class="pr-bullets">
+              <li><strong>${S.cmpLeftLabel}:</strong> ${fmt(S.cmpLeft.ref)} pç refugadas em ${fmt(S.cmpLeft.prod)} produzidas (<strong>Índice ${pc(S.cmpLeft.idx)}</strong> · ${S.cmpLeft.prods} produtos).</li>
+              <li><strong>${S.cmpRightLabel}:</strong> ${fmt(S.cmpRight.ref)} pç refugadas em ${fmt(S.cmpRight.prod)} produzidas (<strong>Índice ${pc(S.cmpRight.idx)}</strong> · ${S.cmpRight.prods} produtos).</li>
+            </ul>
+          </div>
+          <div class="pr-box">
+            <h3>Concentração Estatística</h3>
+            <ul class="pr-bullets">
+              <li>Média de <strong>${fmt(S.stProdRef.mean)} pç</strong> refugadas por produto contra mediana de <strong>${fmt(S.stProdRef.med)} pç</strong> (${ratioProd}×).</li>
+              <li>As 5 maiores causas concentram <strong>${pc(S.totalCauseRef > 0 ? (sum5/S.totalCauseRef)*100 : 0, 1)}</strong> (${fmt(sum5)} pç) de todo o refugo do período.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-sec">
+        <h2>2. Pareto das Principais Causas de Refugo (Top 8)</h2>
+        <table class="pr-tbl">
+          <thead><tr><th>#</th><th class="l">Causa de Refugo</th><th>Peças</th><th>% Total</th><th>% Acum.</th><th>Produtos</th></tr></thead>
+          <tbody>${rowsPareto}</tbody>
+        </table>
+      </div>
+
+      <div class="pr-sec">
+        <h2>3. Desempenho Consolidado por Cliente (Top 8)</h2>
+        <table class="pr-tbl">
+          <thead><tr><th>#</th><th class="l">Cliente</th><th>Prod. Ativos</th><th>Produzida</th><th>Refugada</th><th>Índice (%)</th><th>% Refugo</th></tr></thead>
+          <tbody>${rowsCli}</tbody>
+        </table>
+      </div>
+
+      <div class="pr-foot">
+        <span>Fonte: Sistema INJET (Relatório R086) · Engenharia de Processos</span>
+        <span>Página 1 de 2</span>
+      </div>
+    </div>
+
+    <!-- PÁGINA 2: PRODUTOS CRÍTICOS, PLANO 5W2H E SIMULAÇÃO DE GANHOS -->
+    <div class="pr-page">
+      <div class="pr-hdr">
+        <div>
+          <h1>Produtos Críticos, Plano de Ação 5W2H e Projeção de Ganhos</h1>
+          <div class="pr-sub">Tutiplast Indústria e Comércio Ltda · ${scopeCli}</div>
+        </div>
+        <div class="pr-meta">
+          <strong>Período: ${S.periodoInicio} a ${S.periodoFim}</strong><br>
+          Recorte: ${S.activeWindowLabel}
+        </div>
+      </div>
+
+      <div class="pr-sec">
+        <h2>4. Top 10 Produtos Críticos em Volume de Refugo</h2>
+        <table class="pr-tbl">
+          <thead><tr><th>#</th><th class="l">Código SAP · Descrição</th><th class="l">Cliente</th><th>Produzida</th><th>Refugada</th><th>Índice</th><th class="l">Principal Causa</th></tr></thead>
+          <tbody>${rowsProd}</tbody>
+        </table>
+      </div>
+
+      <div class="pr-sec">
+        <h2>5. Plano de Ação Priorizado (5W2H · Top 4 Frentes)</h2>
+        <table class="pr-tbl">
+          <thead><tr><th class="l" style="width:24%">Frente / Causa</th><th class="l" style="width:16%">Onde (Líderes)</th><th class="l" style="width:30%">Como (Ação Técnica)</th><th class="l" style="width:16%">Quem / Prazo</th><th class="l" style="width:14%">Status / Meta</th></tr></thead>
+          <tbody>${rows5W2H}</tbody>
+        </table>
+      </div>
+
+      <div class="pr-sec">
+        <h2>6. Simulação de Ganhos (Redução nas 5 Maiores Causas · Base: ${fmt(sum5)} pç)</h2>
+        <div class="pr-kpis" style="margin-bottom:0">
+          <div class="pr-kpi">
+            <div class="l">Cenário Atual</div>
+            <div class="v">${pc(S.globalIdx)}</div>
+            <div class="s">${fmt(S.totalRef)} peças refugadas</div>
+          </div>
+          <div class="pr-kpi">
+            <div class="l">Conservador (−25%)</div>
+            <div class="v" style="color:#0f8b87">${pc(idxFn(sum5 * 0.25))}</div>
+            <div class="s">+${fmt(sum5 * 0.25)} peças boas recuperadas</div>
+          </div>
+          <div class="pr-kpi">
+            <div class="l">Moderado (−35%)</div>
+            <div class="v" style="color:#0f8b87">${pc(idxFn(sum5 * 0.35))}</div>
+            <div class="s">+${fmt(sum5 * 0.35)} peças boas recuperadas</div>
+          </div>
+          <div class="pr-kpi">
+            <div class="l">Agressivo (−50%)</div>
+            <div class="v" style="color:#0f8b87">${pc(idxFn(sum5 * 0.50))}</div>
+            <div class="s">+${fmt(sum5 * 0.50)} peças boas recuperadas</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pr-foot">
+        <span>Premissas da simulação: volume de produção constante e conversão integral de cada peça evitada em peça boa.</span>
+        <span>Página 2 de 2</span>
+      </div>
+    </div>
+  `;
+
+  const origTitle = document.title;
+  const safeIni = String(S.periodoInicio || '').replace(/\//g, '.');
+  const safeFim = String(S.periodoFim || '').replace(/\//g, '.');
+  const tagCli = SELECTED_CLIENT === 'ALL' ? '' : `_${SELECTED_CLIENT.replace(/[^A-Z0-9]/gi, '_')}`;
+  document.title = `RELATORIO_REFUGO${tagCli}_${safeIni}_ATE_${safeFim}`;
+
+  window.print();
+  setTimeout(() => { document.title = origTitle; }, 1000);
+}
+
+$('#btn-export-pdf').onclick = exportReportPdf;
+
 
 /* ============================================================================
    EVENTOS DE FILTRO (CLIENTE E RECORTE TEMPORAL)
