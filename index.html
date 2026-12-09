@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 main{padding-block:22px 8px}
 .slide{display:none}.slide.on{display:block}
 .eyebrow{font:600 11px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
-h2{font:700 clamp(22px,3.2vw,32px)/1.15 var(--font-display);margin:0 0 20px;max-width:30ch;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 clamp(22px,3.2vw,32px)/1.15 var(--font-display);margin:0 0 20px;max-width:none;width:100%;letter-spacing:-.01em}
 h3{font:600 15px var(--font-display);margin:0 0 8px}
 .grid{display:grid;gap:16px}
 .g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
@@ -300,7 +300,7 @@ footer span{color:var(--muted);font-size:12px}
 <div class="wrap" id="app-wrap" style="display:none">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v21</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v22</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -397,28 +397,30 @@ footer span{color:var(--muted);font-size:12px}
   <h2 id="h2">Pareto das causas de refugo</h2>
   <div class="split">
     <div class="panel"><div class="chart tall"><canvas id="c-pareto"></canvas></div></div>
-    <div style="display:grid;gap:14px">
-      <div class="panel"><h3 id="h-par5">Classe A do Pareto</h3>
-        <div class="tablewrap"><table id="t-par5"></table></div></div>
-      <div class="grid g2">
-        <div class="panel violet-card kpi"><div class="lbl" style="color:var(--violet)" id="h-contam">2ª Maior Causa</div><div class="val" style="font-size:24px;color:var(--violet)" id="v-contam">0</div><div class="sub" id="p-contam">—</div></div>
-        <div class="panel alert kpi"><div class="lbl" style="color:var(--warn)" id="h-naodig">Refugo Não Digitado</div><div class="val" style="font-size:24px;color:var(--warn)" id="v-naodig">0</div><div class="sub" id="p-naodig">—</div></div>
-      </div>
-    </div>
+    <div class="panel"><h3 id="h-par5">Classe A do Pareto</h3>
+      <div class="tablewrap"><table id="t-par5"></table></div></div>
   </div>
 </section>
 
 <!-- SLIDE 3 -->
 <section class="slide" id="s3">
   <p class="eyebrow">Produtos críticos · Ranking por volume de refugo</p>
-  <h2 id="h3">Top 10 produtos críticos por volume de refugo</h2>
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
+    <h2 id="h3" style="margin:0;width:auto;flex:1">Produtos críticos por volume de refugo</h2>
+    <div class="seg" id="topn-seg-s3" style="margin:0" role="group" aria-label="Quantidade de produtos exibidos">
+      <button type="button" data-topn="10" aria-pressed="true">Top 10</button>
+      <button type="button" data-topn="25" aria-pressed="false">Top 25</button>
+      <button type="button" data-topn="50" aria-pressed="false">Top 50</button>
+      <button type="button" data-topn="100" aria-pressed="false">Top 100</button>
+    </div>
+  </div>
   <div class="split">
     <div class="panel">
-      <h3>Top 10 em volume de refugo <span class="pill a" id="pill-vol">0 pç</span></h3>
-      <div class="chart xl"><canvas id="c-vol"></canvas></div>
+      <h3 id="h3-chart">Ranking em volume de refugo <span class="pill a" id="pill-vol">0 pç</span></h3>
+      <div class="chart xl" id="wrap-c-vol"><canvas id="c-vol"></canvas></div>
     </div>
     <div class="panel">
-      <h3>Detalhamento dos 10 líderes em perda</h3>
+      <h3 id="h3-tbl">Detalhamento dos líderes em perda</h3>
       <div class="tablewrap"><table id="t-vol"></table></div>
       <p class="note" id="note-s3">Média do recorte: 0,00%.</p>
     </div>
@@ -427,18 +429,34 @@ footer span{color:var(--muted);font-size:12px}
 
 <!-- SLIDE 4 -->
 <section class="slide" id="s4">
-  <p class="eyebrow">Produto × causa · Top 10 em volume</p>
-  <h2>Distribuição das principais causas nos 10 produtos de maior volume de refugo</h2>
-  <div class="seg" role="group" aria-label="Visualização"><button id="v-heat" aria-pressed="true">Mapa de calor</button><button id="v-bars" aria-pressed="false">Barras 100%</button></div>
+  <p class="eyebrow" id="eyebrow-s4">Produto × causa · Ranking por volume</p>
+  <h2 id="h4">Distribuição das principais causas por produto</h2>
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+    <div class="seg" style="margin:0" role="group" aria-label="Visualização"><button id="v-heat" aria-pressed="true">Mapa de calor</button><button id="v-bars" aria-pressed="false">Barras 100%</button></div>
+    <div class="seg" id="topn-seg-s4" style="margin:0" role="group" aria-label="Quantidade de produtos exibidos">
+      <button type="button" data-topn="10" aria-pressed="true">Top 10</button>
+      <button type="button" data-topn="25" aria-pressed="false">Top 25</button>
+      <button type="button" data-topn="50" aria-pressed="false">Top 50</button>
+      <button type="button" data-topn="100" aria-pressed="false">Top 100</button>
+    </div>
+  </div>
   <div class="panel" id="p-heat"><div class="tablewrap"><table class="heat" id="t-heat"></table></div>
-    <p class="note">Cada célula mostra o % do refugo do próprio produto e a quantidade. “Não Dig.” = Refugo Não Digitado; “Outras” = soma das demais causas reais do INJET (Fora de Cor, Rebarba, Queima, Quebrado, Sujo de Óleo, Fiapo, Chupamento, Empenado etc.).</p></div>
-  <div class="panel" id="p-bars" hidden><div class="chart tall"><canvas id="c-stack"></canvas></div></div>
+    <p class="note">Cada célula mostra o % do refugo do próprio produto e a quantidade. “Não Dig.” = Refugo Não Digitado; “Outras” = soma das demais causas reais do INJET.</p></div>
+  <div class="panel" id="p-bars" hidden><div class="chart tall" id="wrap-c-stack"><canvas id="c-stack"></canvas></div></div>
 </section>
 
 <!-- SLIDE 5 -->
 <section class="slide" id="s5">
   <p class="eyebrow">Top 5 causas por produto · Detalhamento</p>
-  <h2 id="h5">Top 5 causas por produto</h2>
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+    <h2 id="h5" style="margin:0;width:auto;flex:1">Top 5 causas por produto</h2>
+    <div class="seg" id="topn-seg-s5" style="margin:0" role="group" aria-label="Quantidade de produtos exibidos">
+      <button type="button" data-topn="10" aria-pressed="true">Top 10</button>
+      <button type="button" data-topn="25" aria-pressed="false">Top 25</button>
+      <button type="button" data-topn="50" aria-pressed="false">Top 50</button>
+      <button type="button" data-topn="100" aria-pressed="false">Top 100</button>
+    </div>
+  </div>
   <div class="grid g3" style="margin-bottom:14px" id="cards-perfis"></div>
   <div class="panel">
     <div class="tablewrap"><table id="t-top5"></table></div>
@@ -516,10 +534,18 @@ footer span{color:var(--muted);font-size:12px}
 
   <div class="panel" style="margin-bottom:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-      <h3 style="margin:0">Top 10 Maiores Desvios por Molde (Refugo Real vs. Esperado pelo Histórico)</h3>
-      <span class="pill a" id="cmp-mix-badge">Base pareada</span>
+      <h3 style="margin:0" id="h9-chart">Maiores Desvios por Molde (Refugo Real vs. Esperado pelo Histórico)</h3>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="seg" id="topn-seg-s9" style="margin:0" role="group" aria-label="Quantidade de moldes exibidos">
+          <button type="button" data-topn="10" aria-pressed="true">Top 10</button>
+          <button type="button" data-topn="25" aria-pressed="false">Top 25</button>
+          <button type="button" data-topn="50" aria-pressed="false">Top 50</button>
+          <button type="button" data-topn="100" aria-pressed="false">Top 100</button>
+        </div>
+        <span class="pill a" id="cmp-mix-badge">Base pareada</span>
+      </div>
     </div>
-    <div class="chart tall"><canvas id="c-cmp-period"></canvas></div>
+    <div class="chart tall" id="wrap-c-cmp-period"><canvas id="c-cmp-period"></canvas></div>
   </div>
 
   <div class="grid g2">
@@ -619,6 +645,20 @@ const INITIAL_PAYLOAD = {
 
 const $=s=>document.querySelector(s);
 const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+function fmtUnit(n){
+  const v = Math.abs(Number(n) || 0);
+  const sign = Number(n) < 0 ? '−' : '';
+  if (v >= 1e6) return sign + (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
+  if (v >= 1e4) return sign + (v / 1e3).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mil';
+  return sign + fmt(v);
+}
+function fmtAxis(v){
+  const a = Math.abs(Number(v) || 0);
+  const sign = Number(v) < 0 ? '-' : '';
+  if (a >= 1e6) return sign + (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' M';
+  if (a >= 1e3) return sign + (a / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+  return sign + fmt(a);
+}
 const pc=(n,d=2)=>Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -1176,6 +1216,7 @@ let CMP_INITIALIZED = false;
 let STATE = null;
 const charts = {};
 let n5 = true;
+let TOP_N_LIMIT = 10;
 let cur = 1;
 
 function saveLocalCache(payload){
@@ -1616,8 +1657,8 @@ function computeAnalytics(basePayload, clientFilterArr, presetFilter, overrideCu
   const stCauRef  = calcStats(causesList.map(c=>c.qtd));
   const stCauPct  = calcStats(causesList.map(c=>(c.qtd/totalCauseRef)*100));
 
-  // Top 10 Volume de Refugo
-  const top10Vol = [...enrichedProds].sort((a,b)=>b.qtdRef - a.qtdRef).slice(0,10);
+  // Top N Volume de Refugo (10, 25, 50 ou 100)
+  const top10Vol = [...enrichedProds].sort((a,b)=>b.qtdRef - a.qtdRef).slice(0, TOP_N_LIMIT);
   top10Vol.forEach(p => {
     const pm = prodCauseMap.get(p.canonicalKey);
     if (pm && p.qtdRef > 0) {
@@ -1801,9 +1842,9 @@ function renderAll(){
   $('#eyebrow-s1').textContent = SELECTED_CLIENTS.length === 0
     ? 'Sumário executivo · Base Consolidada INJET (R086)'
     : `Sumário executivo · ${getClientFilterLabel(SELECTED_CLIENTS)}`;
-  $('#k-prod').textContent = (S.totalProd / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' M';
+  $('#k-prod').textContent = fmtUnit(S.totalProd);
   $('#k-prod-sub').textContent = `${fmt(S.totalProd)} peças · ${S.activeCount} produtos ativos`;
-  $('#k-liq').textContent = (S.totalLiq / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' M';
+  $('#k-liq').textContent = fmtUnit(S.totalLiq);
   $('#k-liq-sub').textContent = `${fmt(S.totalLiq)} peças · ${pc(100 - S.globalIdx)}`;
   $('#k-ref').textContent = fmt(S.totalRef);
   $('#k-idx').textContent = pc(S.globalIdx);
@@ -1830,10 +1871,10 @@ function renderAll(){
 
   $('#lbl-honda').textContent = `${S.cmpLeftLabel} (${S.cmpLeft.prods} prod.)`;
   $('#val-honda').textContent = pc(S.cmpLeft.idx);
-  $('#sub-honda').textContent = `${fmt(S.cmpLeft.ref)} pç ref. / ${(S.cmpLeft.prod/1e6).toFixed(2).replace('.',',')} M`;
+  $('#sub-honda').textContent = `${fmtUnit(S.cmpLeft.ref)} pç ref. / ${fmtUnit(S.cmpLeft.prod)}`;
   $('#lbl-outros').textContent = `${S.cmpRightLabel} (${S.cmpRight.prods} prod.)`;
   $('#val-outros').textContent = pc(S.cmpRight.idx);
-  $('#sub-outros').textContent = `${fmt(S.cmpRight.ref)} pç ref. / ${(S.cmpRight.prod/1e6).toFixed(2).replace('.',',')} M`;
+  $('#sub-outros').textContent = `${fmtUnit(S.cmpRight.ref)} pç ref. / ${fmtUnit(S.cmpRight.prod)}`;
 
   // Evolução Temporal badge
   $('#pill-timeline').textContent = `${S.timeline.length} ${S.timeline.length === 1 ? 'período registrado' : 'períodos registrados'}`;
@@ -1860,13 +1901,13 @@ function renderAll(){
     }).join('');
 
   // Slide 2: Pareto
-  const top5C = S.causesList.slice(0, 5);
+  const top5C = S.causesList.slice(0, 8);
   const top5Sum = top5C.reduce((a,c)=>a+c.qtd, 0);
   const top5Pct = S.totalCauseRef > 0 ? (top5Sum / S.totalCauseRef) * 100 : 0;
   $('#h2').textContent = isEmpty
     ? 'Pareto das causas de refugo'
     : `Pareto das causas · Top 5 = ${pc(top5Pct,1)} (${fmt(top5Sum)} pç)`;
-  $('#h-par5').textContent = `Classe A · ${fmt(top5Sum)} pç (${pc(top5Pct)})`;
+  $('#h-par5').textContent = `Principais Causas · ${fmtUnit(top5Sum)} pç (${pc(top5Pct)})`;
   let cumC = 0;
   $('#t-par5').innerHTML = '<tr><th class="l">Causa</th><th>Peças</th><th>%</th><th>Acum.</th><th>Prod.</th></tr>' +
     top5C.map(c => {
@@ -1875,42 +1916,35 @@ function renderAll(){
       return `<tr class="${isCont?'hl':''}"><td class="l">${c.name}</td><td>${fmt(c.qtd)}</td><td>${pc((c.qtd/S.totalCauseRef)*100)}</td><td>${pc((cumC/S.totalCauseRef)*100)}</td><td>${c.prodsCount}</td></tr>`;
     }).join('');
 
-  const c2Obj = S.causesList[1];
-  const isAllClis = SELECTED_CLIENTS.length === 0;
-  if (!c2Obj) {
-    $('#h-contam').textContent = '2ª Maior Causa';
-    $('#v-contam').textContent = '0';
-    $('#p-contam').textContent = '—';
-  } else {
-    const cfMap = S.causeCliMap.get(c2Obj.name);
-    const topClisC2 = (cfMap && isAllClis)
-      ? Array.from(cfMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([cli])=>cli).join(', ')
-      : `${c2Obj.prodsCount} prod.`;
-    $('#h-contam').textContent = `2ª Causa · ${c2Obj.name}`;
-    $('#v-contam').textContent = `${fmt(c2Obj.qtd)} pç`;
-    $('#p-contam').textContent = `${pc((c2Obj.qtd/S.totalCauseRef)*100)} · ${topClisC2}`;
-  }
 
-  const ndIdx = S.causesList.findIndex(c=>c.name.includes('NÃO DIGITADO'));
-  const ndObj = ndIdx >= 0 ? S.causesList[ndIdx] : null;
-  if (ndObj) {
-    $('#h-naodig').textContent = `${ndIdx + 1}ª Causa · Não Digitado`;
-    $('#v-naodig').textContent = `${fmt(ndObj.qtd)} pç`;
-    $('#p-naodig').textContent = `${pc((ndObj.qtd/S.totalCauseRef)*100)} · ${ndObj.prodsCount} prod.`;
-  } else {
-    $('#h-naodig').textContent = 'Refugo Não Digitado';
-    $('#v-naodig').textContent = '0 pç';
-    $('#p-naodig').textContent = '0,00% no recorte';
-  }
+
+  // Sincronizar botões Top 10 / 25 / 50 / 100 conforme a quantidade de produtos disponíveis
+  const shownCount = S.top10Vol.length;
+  document.querySelectorAll('[data-topn]').forEach(btn => {
+    const val = Number(btn.dataset.topn);
+    btn.setAttribute('aria-pressed', val === TOP_N_LIMIT);
+    // Mostra o botão 10 sempre; 25 se houver > 10 prod.; 50 se houver > 25; 100 se houver > 50
+    const prevThresh = val === 10 ? -1 : (val === 25 ? 10 : (val === 50 ? 25 : 50));
+    btn.style.display = S.activeCount > prevThresh ? 'inline-block' : 'none';
+  });
+
+  // Ajustar altura dinâmica dos gráficos de produtos quando > 10 itens
+  const dynHeightPx = Math.max(540, shownCount * 30) + 'px';
+  if ($('#wrap-c-vol')) $('#wrap-c-vol').style.height = dynHeightPx;
+  if ($('#wrap-c-stack')) $('#wrap-c-stack').style.height = Math.max(460, shownCount * 28) + 'px';
 
   // Slide 3: Ranking por volume de refugo
   const sumTop10V = S.top10Vol.reduce((a,p)=>a+p.qtdRef, 0);
   const pctTop10V = S.totalRef > 0 ? (sumTop10V/S.totalRef)*100 : 0;
-  $('#pill-vol').textContent = `${fmt(sumTop10V)} pç · ${pc(pctTop10V)}`;
+  $('#pill-vol').textContent = `${fmtUnit(sumTop10V)} pç · ${pc(pctTop10V)}`;
   $('#h3').textContent = isEmpty
     ? 'Nenhum produto registrado no recorte atual'
-    : `Os 10 produtos líderes concentram ${fmt(sumTop10V)} peças refugadas (${pc(pctTop10V,1)} do total)`;
+    : `Top ${shownCount} produtos líderes concentram ${fmtUnit(sumTop10V)} peças refugadas (${pc(pctTop10V,1)} do total)`;
+  $('#h3-chart').innerHTML = `Top ${shownCount} em volume de refugo <span class="pill a" id="pill-vol">${fmtUnit(sumTop10V)} pç · ${pc(pctTop10V)}</span>`;
+  $('#h3-tbl').textContent = `Detalhamento dos ${shownCount} líderes em perda`;
   $('#note-s3').textContent = `Índice médio do recorte: ${pc(S.globalIdx)}.`;
+  if ($('#eyebrow-s4')) $('#eyebrow-s4').textContent = `Produto × causa · Top ${shownCount} em volume`;
+  if ($('#h4')) $('#h4').textContent = `Distribuição das principais causas nos ${shownCount} produtos de maior refugo`;
 
   $('#t-vol').innerHTML = '<tr><th>#</th><th class="l">Código SAP - Produto</th><th class="l">Cliente</th><th>Produzida</th><th>Refugo</th><th>Índice</th><th class="l">1ª causa</th></tr>' +
     S.top10Vol.map((p,i)=>`<tr><td>${i+1}</td><td class="l">${p.code} - ${p.desc}</td><td class="l">${p.client}</td><td>${fmt(p.qtdProd)}</td><td>${fmt(p.qtdRef)}</td><td>${pc(p.idx)}</td><td class="l">${p.top1Str}</td></tr>`).join('');
@@ -2116,7 +2150,7 @@ const lg = {labels:{usePointStyle:true,boxWidth:8}};
 const hbar = (id,labels,data,colors,xt,fmtv) => new Chart($(id),{
   type:'bar',
   data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:{topRight:3,bottomRight:3},maxBarThickness:22}]},
-  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt(),callbacks:{title:i=>String(i[0].label).split(',').join(' - '),label:c=>fmtv(c.raw)}}},scales:{x:{grid:grid(),title:{display:true,text:xt},ticks:{callback:v=>fmtv(v)}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tt(),callbacks:{title:i=>String(i[0].label).split(',').join(' - '),label:c=>fmtv(c.raw)}}},scales:{x:{grid:grid(),title:{display:true,text:xt},ticks:{callback:v=>fmtAxis(v)}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
 });
 
 const mk = {
@@ -2132,7 +2166,7 @@ const mk = {
         ]
       },
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:lg,tooltip:{...tt(),callbacks:{title:i=>`Período: ${tl[i[0].dataIndex].inicio} a ${tl[i[0].dataIndex].fim}`,label:c=>c.dataset.yAxisID==='y1'?`${c.dataset.label}: ${pc(c.raw)}`:`${c.dataset.label}: ${fmt(c.raw)} pç`}}},
-        scales:{x:{grid:{display:false}},y:{grid:grid(),title:{display:true,text:'Peças refugadas'},ticks:{callback:v=>fmt(v)}},y1:{position:'right',min:0,grid:{display:false},title:{display:true,text:'Índice (%)'},ticks:{callback:v=>pc(v,1)}}}}
+        scales:{x:{grid:{display:false}},y:{grid:grid(),title:{display:true,text:'Peças refugadas'},ticks:{callback:v=>fmtAxis(v)}},y1:{position:'right',min:0,grid:{display:false},title:{display:true,text:'Índice (%)'},ticks:{callback:v=>pc(v,1)}}}}
     });
   },
   pareto(){
@@ -2151,7 +2185,7 @@ const mk = {
         ]
       },
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:lg,tooltip:{...tt(),callbacks:{label:c=>c.dataset.yAxisID==='y1'?`${c.dataset.label}: ${pc(c.raw,1)}`:`${c.dataset.label}: ${fmt(c.raw)}`}}},
-        scales:{x:{grid:{display:false},ticks:{maxRotation:50,minRotation:35,font:{size:11}}},y:{grid:grid(),title:{display:true,text:'Peças'},ticks:{callback:v=>Math.round(v/1000)+' mil'}},y1:{position:'right',min:0,max:100,grid:{display:false},title:{display:true,text:'% acumulado'},ticks:{callback:v=>v+'%'}}}}
+        scales:{x:{grid:{display:false},ticks:{maxRotation:50,minRotation:35,font:{size:11}}},y:{grid:grid(),title:{display:true,text:'Peças'},ticks:{callback:v=>fmtAxis(v)}},y1:{position:'right',min:0,max:100,grid:{display:false},title:{display:true,text:'% acumulado'},ticks:{callback:v=>v+'%'}}}}
     });
   },
   vol(){
@@ -2191,7 +2225,7 @@ const mk = {
         ]
       },
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:lg,tooltip:{...tt(),callbacks:{title:i=>'Cliente: '+top10Cli[i[0].dataIndex].client,label:c=>c.dataset.yAxisID==='y1'?`${c.dataset.label}: ${pc(c.raw)}`:`${c.dataset.label}: ${fmt(c.raw)} pç`}}},
-        scales:{x:{grid:{display:false},title:{display:true,text:'Cliente'}},y:{grid:grid(),title:{display:true,text:'Peças refugadas'},ticks:{callback:v=>Math.round(v/1000)+' mil'}},y1:{position:'right',min:0,grid:{display:false},title:{display:true,text:'Índice (%)'},ticks:{callback:v=>v+'%'}}}}
+        scales:{x:{grid:{display:false},title:{display:true,text:'Cliente'}},y:{grid:grid(),title:{display:true,text:'Peças refugadas'},ticks:{callback:v=>fmtAxis(v)}},y1:{position:'right',min:0,grid:{display:false},title:{display:true,text:'Índice (%)'},ticks:{callback:v=>v+'%'}}}}
     });
   },
   gain(){
@@ -2207,7 +2241,7 @@ const mk = {
     if (!LAST_CMP_DATA || !LAST_CMP_DATA.pairedMolds) return null;
     const top10 = [...LAST_CMP_DATA.pairedMolds]
       .sort((a,b) => Math.abs(b.deltaRef) - Math.abs(a.deltaRef))
-      .slice(0, 10);
+      .slice(0, TOP_N_LIMIT);
 
     return new Chart($('#c-cmp-period'), {
       type: 'bar',
@@ -2279,6 +2313,14 @@ function updateGain(){
   $('#b5').setAttribute('aria-pressed', n5);
   $('#b4').setAttribute('aria-pressed', !n5);
 }
+
+document.querySelectorAll('[data-topn]').forEach(btn => {
+  btn.onclick = () => {
+    TOP_N_LIMIT = Number(btn.dataset.topn) || 10;
+    renderAll();
+  };
+});
+
 $('#b5').onclick = () => { n5 = true; updateGain(); };
 $('#b4').onclick = () => { n5 = false; updateGain(); };
 
@@ -3002,12 +3044,12 @@ function exportReportPdf(){
       <div class="pr-kpis">
         <div class="pr-kpi">
           <div class="l">Produção Bruta</div>
-          <div class="v">${(S.totalProd / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} M</div>
+          <div class="v">${fmtUnit(S.totalProd)}</div>
           <div class="s">${fmt(S.totalProd)} peças · ${S.activeCount} produtos</div>
         </div>
         <div class="pr-kpi">
           <div class="l">Produção Boa</div>
-          <div class="v">${(S.totalLiq / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} M</div>
+          <div class="v">${fmtUnit(S.totalLiq)}</div>
           <div class="s">${fmt(S.totalLiq)} peças (${pc(100 - S.globalIdx)})</div>
         </div>
         <div class="pr-kpi hot">
@@ -3470,6 +3512,9 @@ function renderPeriodComparison(){
   const clsNetIdx = netDeltaIdxPP > 0.01 ? 'delta-up' : (netDeltaIdxPP < -0.01 ? 'delta-dn' : 'delta-eq');
 
   $('#h9').textContent = `${rTarget.label} vs. ${histInfo.label}`;
+  const cmpShown = Math.min(pairedMolds.length, TOP_N_LIMIT);
+  if ($('#h9-chart')) $('#h9-chart').textContent = `Top ${cmpShown || TOP_N_LIMIT} Maiores Desvios por Molde (Refugo Real vs. Esperado pelo Histórico)`;
+  if ($('#wrap-c-cmp-period')) $('#wrap-c-cmp-period').style.height = Math.max(460, (cmpShown || 10) * 30) + 'px';
   $('#cmp-mix-badge').textContent = `${pairedMolds.length} de ${totalActiveMolds} moldes com histórico (${pc(coveragePct,1)} da prod.)`;
 
   $('#cmp-kpis').innerHTML = `
@@ -3500,7 +3545,7 @@ function renderPeriodComparison(){
   $('#t-cmp-molds').innerHTML = `<tr><th class="l">Molde (Produto)</th><th>Prod.</th><th>Hist.</th><th>Atual</th><th>Δ p.p.</th><th>Saldo (pç)</th></tr>` +
     (sortedMolds.length === 0
       ? `<tr><td colspan="6" class="l" style="color:var(--muted)">Nenhum molde com histórico anterior na janela selecionada.</td></tr>`
-      : sortedMolds.slice(0, 15).map(m => {
+      : sortedMolds.slice(0, TOP_N_LIMIT).map(m => {
           const cls = m.deltaRef > 0.5 ? 'delta-up' : (m.deltaRef < -0.5 ? 'delta-dn' : 'delta-eq');
           return `<tr>
             <td class="l"><strong>${m.code}</strong> · ${m.desc.slice(0, 24)}<br><span style="font-size:11px;color:var(--muted)">${m.client} (${m.histPeriods} per. hist.)</span></td>
