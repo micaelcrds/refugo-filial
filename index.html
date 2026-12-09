@@ -136,6 +136,24 @@ footer button{background:var(--surface);border:1px solid var(--line);color:var(-
 footer button:disabled{opacity:.35;cursor:default}
 footer span{color:var(--muted);font-size:12px}
 
+
+/* Tela de Login (Autenticação via Google Apps Script) */
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.login-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:410px;width:100%;padding:28px 26px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.login-brand{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.login-brand h2{font:700 20px/1.2 var(--font-display);margin:4px 0 0;max-width:none;letter-spacing:-.01em}
+.login-brand .eyebrow{margin:0 0 2px}
+.login-sub{color:var(--ink-2);font-size:12.5px;margin:0 0 18px;line-height:1.45}
+.login-card .field input{background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:10px 12px;font:13.5px var(--font-body);width:100%}
+.login-card .field input:focus{border-color:var(--accent);outline:none}
+.btn-login{width:100%;background:var(--accent);border:0;color:var(--accent-ink);border-radius:5px;padding:11px 16px;font:600 14px var(--font-display);cursor:pointer;margin-top:4px;transition:opacity .15s}
+.btn-login:disabled{opacity:.5;cursor:not-allowed}
+.login-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.user-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:4px 9px;font-size:11.5px;color:var(--ink-2)}
+.user-chip strong{color:var(--ink);font-weight:600}
+.btn-logout{background:none;border:1px solid var(--line);color:var(--ink-2);border-radius:4px;padding:4px 9px;font:500 11.5px var(--font-body);cursor:pointer}
+.btn-logout:hover{border-color:var(--crit);color:var(--crit)}
+
 /* Modal de Importação */
 .modal-backdrop{position:fixed;inset:0;background:var(--backdrop);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
 .modal-backdrop.open{display:flex}
@@ -245,10 +263,44 @@ footer span{color:var(--muted);font-size:12px}
 </head>
 <body>
 
-<div class="wrap">
+<!-- TELA DE LOGIN -->
+<div class="login-screen" id="login-screen" style="display:none">
+  <div class="login-card">
+    <div class="login-brand">
+      <div>
+        <p class="eyebrow">Tutiplast · Injeção Termoplástica</p>
+        <h2>Controle de Refugo Filial</h2>
+      </div>
+      <button type="button" class="btn-theme" id="btn-theme-login" title="Alternar tema">☀</button>
+    </div>
+    <p class="login-sub">Informe seu usuário e senha cadastrados na planilha de controle para acessar os indicadores.</p>
+    <div id="login-msg" class="msg-box"></div>
+    <form id="login-form" autocomplete="on">
+      <div class="field">
+        <label for="login-user">Usuário</label>
+        <input type="text" id="login-user" name="username" placeholder="Ex: admin ou visualizador" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="login-pass">Senha</label>
+        <input type="password" id="login-pass" name="password" placeholder="Digite sua senha" required autocomplete="current-password">
+      </div>
+      <div class="field" id="login-api-wrap" style="display:none">
+        <label for="login-api">URL do Web App (Google Apps Script)</label>
+        <input type="text" id="login-api" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <button type="submit" class="btn-login" id="btn-login">Entrar no Painel</button>
+    </form>
+    <div class="login-foot">
+      <button type="button" id="btn-toggle-login-api" style="background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:0;text-decoration:underline">Configurar URL da API</button>
+      <span>Acesso restrito · v19</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="app-wrap" style="display:none">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v18</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v19</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -256,6 +308,8 @@ footer span{color:var(--muted);font-size:12px}
       <button class="btn-export" id="btn-export-xlsx" title="Exportar base consolidada atual para Excel (.xlsx)" disabled>↓ Planilha (.xlsx)</button>
       <button class="btn-export" id="btn-export-html" title="Baixar painel interativo offline (.html) somente com o período selecionado" disabled>↓ Painel (.html)</button>
       <button class="btn-import" id="btn-open-import" title="Importar relatório R086 (.xls ou .xlsx) do INJET">↑ Atualizar Base (INJET)</button>
+      <span class="user-chip" id="user-chip" style="display:none"><strong id="user-name-lbl">Usuário</strong> <span class="pill a" id="user-role-lbl">ADMIN</span></span>
+      <button class="btn-logout" id="btn-logout" style="display:none" title="Encerrar sessão">Sair</button>
     </div>
   </div>
   <div class="filter-bar">
@@ -520,9 +574,9 @@ footer span{color:var(--muted);font-size:12px}
         <div class="bar" style="margin:0"><i id="batch-progress-bar" style="width:0%"></i></div>
       </div>
     </div>
-    <div class="field">
-      <label for="inp-pass">2. Senha de administrador para gravação / desfazer</label>
-      <input type="password" id="inp-pass" placeholder="Digite a senha definida no Apps Script">
+    <div class="field" id="modal-pass-field">
+      <label for="inp-pass" id="lbl-modal-pass">2. Senha de administrador (opcional se já logado como ADMIN)</label>
+      <input type="password" id="inp-pass" placeholder="Autenticado automaticamente pela sessão Admin">
     </div>
     <div class="field" id="api-cfg-wrap" style="display:none">
       <label for="inp-api">URL do Web App (Google Apps Script)</label>
@@ -2571,7 +2625,7 @@ $('#btn-submit-import').onclick = async () => {
   }
   localStorage.setItem('tutiplast_refugo_api', apiUrl);
 
-  if (!password) {
+  if (!password && !getSessionToken()) {
     setMsg('err', 'Informe a senha de administrador.');
     return;
   }
@@ -2600,6 +2654,7 @@ $('#btn-submit-import').onclick = async () => {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
+          token: getSessionToken(),
           password,
           meta: item.meta,
           products: item.products,
@@ -2650,7 +2705,7 @@ $('#btn-undo-import').onclick = async () => {
     setMsg('err', 'Configure a URL do Web App antes de desfazer.');
     return;
   }
-  if (!password) {
+  if (!password && !getSessionToken()) {
     setMsg('err', 'Digite a senha de administrador no campo acima para confirmar a reversão.');
     return;
   }
@@ -2665,7 +2720,7 @@ $('#btn-undo-import').onclick = async () => {
     const resp = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'undo', password })
+      body: JSON.stringify({ action: 'undo', token: getSessionToken(), password })
     });
     const res = await resp.json();
     if (!res.ok) {
@@ -3471,7 +3526,173 @@ function view(heatOn){
 $('#v-heat').onclick = () => view(true);
 $('#v-bars').onclick = () => view(false);
 
+
+let CURRENT_SESSION = null; // { token, user: { username, nome, perfil } }
+
+function getSessionToken(){
+  return (CURRENT_SESSION && CURRENT_SESSION.token) ? CURRENT_SESSION.token : '';
+}
+
+function setLoginMsg(type, text){
+  const box = $('#login-msg');
+  box.className = 'msg-box ' + type;
+  box.textContent = text;
+}
+
+function applyUserPermissions(user){
+  const isOffline = INITIAL_PAYLOAD && Array.isArray(INITIAL_PAYLOAD.products) && INITIAL_PAYLOAD.products.length > 0;
+  if (isOffline || !user) {
+    $('#user-chip').style.display = 'none';
+    $('#btn-logout').style.display = 'none';
+    $('#btn-open-import').style.display = isOffline ? 'none' : 'inline-flex';
+    return;
+  }
+  const isAdmin = user.perfil === 'ADMIN';
+  $('#user-name-lbl').textContent = user.nome || user.username;
+  const roleEl = $('#user-role-lbl');
+  roleEl.textContent = isAdmin ? 'ADMIN' : 'LEITURA';
+  roleEl.className = 'pill ' + (isAdmin ? 'a' : 'b');
+  $('#user-chip').style.display = 'inline-flex';
+  $('#btn-logout').style.display = 'inline-block';
+  $('#btn-open-import').style.display = isAdmin ? 'inline-flex' : 'none';
+  if ($('#modal-pass-field')) {
+    $('#modal-pass-field').style.display = isAdmin ? 'none' : 'block';
+  }
+}
+
+function showLoginScreen(errText){
+  $('#app-wrap').style.display = 'none';
+  $('#login-screen').style.display = 'flex';
+  $('#login-api').value = getApiUrl();
+  if (errText) {
+    setLoginMsg('err', errText);
+  } else {
+    $('#login-msg').className = 'msg-box';
+    $('#login-msg').textContent = '';
+  }
+  setTimeout(() => { $('#login-user').focus(); }, 50);
+}
+
+function showDashboardScreen(){
+  $('#login-screen').style.display = 'none';
+  $('#app-wrap').style.display = 'block';
+  Object.values(charts).forEach(c => c.resize());
+}
+
+$('#btn-toggle-login-api').onclick = () => {
+  const w = $('#login-api-wrap');
+  w.style.display = w.style.display === 'none' ? 'block' : 'none';
+};
+
+$('#btn-theme-login').onclick = () => {
+  const isCurrentlyLight = document.documentElement.getAttribute('data-theme') === 'light';
+  applyTheme(isCurrentlyLight ? 'dark' : 'light');
+};
+
+$('#btn-logout').onclick = () => {
+  CURRENT_SESSION = null;
+  try {
+    sessionStorage.removeItem('tutiplast_refugo_session');
+    localStorage.removeItem('tutiplast_refugo_cache');
+  } catch(_) {}
+  RAW_SERVER_PAYLOAD = INITIAL_PAYLOAD;
+  showLoginScreen('');
+};
+
+$('#login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const username = ($('#login-user').value || '').trim();
+  const password = $('#login-pass').value || '';
+  const apiUrl = ($('#login-api').value || getApiUrl()).trim();
+
+  if (!apiUrl) {
+    $('#login-api-wrap').style.display = 'block';
+    setLoginMsg('err', 'Configure a URL do Web App do Google Apps Script antes de entrar.');
+    return;
+  }
+  localStorage.setItem('tutiplast_refugo_api', apiUrl);
+
+  if (!username || !password) {
+    setLoginMsg('err', 'Preencha usuário e senha.');
+    return;
+  }
+
+  const btn = $('#btn-login');
+  btn.disabled = true;
+  btn.textContent = 'Autenticando...';
+  setLoginMsg('info', 'Validando credenciais no servidor...');
+
+  try {
+    const resp = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'login', username, password })
+    });
+    const res = await resp.json();
+
+    if (!res.ok || !res.token) {
+      setLoginMsg('err', res.error || 'Usuário ou senha incorretos.');
+      btn.disabled = false;
+      btn.textContent = 'Entrar no Painel';
+      return;
+    }
+
+    CURRENT_SESSION = { token: res.token, user: res.user };
+    try {
+      sessionStorage.setItem('tutiplast_refugo_session', JSON.stringify(CURRENT_SESSION));
+    } catch(_) {}
+
+    $('#login-pass').value = '';
+    applyUserPermissions(res.user);
+    showDashboardScreen();
+
+    if (res.payload && res.payload.products) {
+      saveLocalCache(res.payload);
+      applyServerPayload(res.payload);
+    }
+    const m0 = /slide-(\d)/.exec(location.hash);
+    go(m0 ? +m0[1] : 1, true);
+  } catch (err) {
+    setLoginMsg('err', 'Erro de comunicação com o servidor: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Entrar no Painel';
+  }
+};
+
 async function boot(){
+  // 1. Modo offline (arquivo HTML exportado pelo botão ↓ Painel (.html)) abre direto sem exigir login online
+  const isOfflineSnapshot = INITIAL_PAYLOAD && Array.isArray(INITIAL_PAYLOAD.products) && INITIAL_PAYLOAD.products.length > 0;
+  if (isOfflineSnapshot) {
+    applyUserPermissions(null);
+    showDashboardScreen();
+    applyServerPayload(INITIAL_PAYLOAD);
+    const m0 = /slide-(\d)/.exec(location.hash);
+    go(m0 ? +m0[1] : 1, true);
+    return;
+  }
+
+  // 2. Verifica se já existe sessão ativa nesta aba do navegador
+  try {
+    const savedSess = sessionStorage.getItem('tutiplast_refugo_session');
+    if (savedSess) {
+      const parsedSess = JSON.parse(savedSess);
+      if (parsedSess && parsedSess.token && parsedSess.user) {
+        CURRENT_SESSION = parsedSess;
+      }
+    }
+  } catch(_) {}
+
+  const apiUrl = getApiUrl();
+  if (!apiUrl || !CURRENT_SESSION || !CURRENT_SESSION.token) {
+    showLoginScreen('');
+    return;
+  }
+
+  // Valida o token no Apps Script e carrega os dados protegidos
+  applyUserPermissions(CURRENT_SESSION.user);
+  showDashboardScreen();
+
   let bootPayload = INITIAL_PAYLOAD;
   try {
     const cached = localStorage.getItem('tutiplast_refugo_cache');
@@ -3485,25 +3706,38 @@ async function boot(){
   const m0 = /slide-(\d)/.exec(location.hash);
   go(m0 ? +m0[1] : 1, true);
 
-  const apiUrl = getApiUrl();
-  if (apiUrl) {
-    $('#sync-dot').classList.add('syncing');
-    try {
-      const resp = await fetch(apiUrl, { cache: 'no-store' });
-      const remote = await resp.json();
-      if (remote && remote.ok && Array.isArray(remote.products)) {
-        if (remote.products.length === 0) {
-          localStorage.removeItem('tutiplast_refugo_cache');
-        } else {
-          saveLocalCache(remote);
-        }
-        applyServerPayload(remote);
-      }
-    } catch(e) {
-      console.warn('Falha ao sincronizar com Google Sheets (usando base local):', e);
-    } finally {
-      $('#sync-dot').classList.remove('syncing');
+  $('#sync-dot').classList.add('syncing');
+  try {
+    const sep = apiUrl.includes('?') ? '&' : '?';
+    const resp = await fetch(`${apiUrl}${sep}token=${encodeURIComponent(CURRENT_SESSION.token)}`, { cache: 'no-store' });
+    const remote = await resp.json();
+
+    if (remote && remote.unauthorized) {
+      CURRENT_SESSION = null;
+      try {
+        sessionStorage.removeItem('tutiplast_refugo_session');
+        localStorage.removeItem('tutiplast_refugo_cache');
+      } catch(_) {}
+      showLoginScreen(remote.error || 'Sessão expirada. Faça login novamente.');
+      return;
     }
+
+    if (remote && remote.ok && Array.isArray(remote.products)) {
+      if (remote.user) {
+        CURRENT_SESSION.user = remote.user;
+        applyUserPermissions(remote.user);
+      }
+      if (remote.products.length === 0) {
+        localStorage.removeItem('tutiplast_refugo_cache');
+      } else {
+        saveLocalCache(remote);
+      }
+      applyServerPayload(remote);
+    }
+  } catch(e) {
+    console.warn('Falha ao sincronizar com Google Sheets:', e);
+  } finally {
+    $('#sync-dot').classList.remove('syncing');
   }
 }
 
@@ -3526,6 +3760,10 @@ function applyTheme(theme){
   if (btn) {
     btn.textContent = isLight ? '☾ Modo Escuro' : '☀ Modo Claro';
     btn.setAttribute('aria-pressed', isLight);
+  }
+  const btnL = $('#btn-theme-login');
+  if (btnL) {
+    btnL.textContent = isLight ? '☾' : '☀';
   }
   localStorage.setItem('tutiplast_refugo_theme', isLight ? 'light' : 'dark');
 
