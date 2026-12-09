@@ -292,7 +292,7 @@ footer span{color:var(--muted);font-size:12px}
     </form>
     <div class="login-foot">
       <button type="button" id="btn-toggle-login-api" style="background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:0;text-decoration:underline">Configurar URL da API</button>
-      <span>Acesso restrito · v19</span>
+      <span>Acesso restrito · v21</span>
     </div>
   </div>
 </div>
@@ -300,7 +300,7 @@ footer span{color:var(--muted);font-size:12px}
 <div class="wrap" id="app-wrap" style="display:none">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v20</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v21</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -474,41 +474,39 @@ footer span{color:var(--muted);font-size:12px}
 
 <!-- SLIDE 9 -->
 <section class="slide" id="s9">
-  <p class="eyebrow">Análise comparativa · Evolução entre janelas</p>
-  <h2 id="h9">Comparativo de desempenho entre dois períodos</h2>
+  <p class="eyebrow">Comparativo ajustado ao mix · Desempenho vs. histórico do molde</p>
+  <h2 id="h9">Comparativo ajustado ao mix de moldes</h2>
   <div class="cmp-bar">
     <div class="cmp-box">
-      <h4 style="color:var(--blue)">Período A (Base / Anterior)</h4>
+      <h4 style="color:var(--accent)">1. Período Analisado</h4>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-        <select id="cmp-a-type" class="filter-select">
+        <select id="cmp-target-type" class="filter-select">
           <option value="WEEK">Semana</option>
           <option value="MONTH">Mês</option>
           <option value="QUARTER">Trimestre</option>
           <option value="SEMESTER">Semestre</option>
           <option value="CUSTOM">De / Até</option>
         </select>
-        <select id="cmp-a-sub" class="filter-select"></select>
-        <span id="cmp-a-dates" style="display:none;gap:4px;align-items:center">
-          <input type="date" id="cmp-a-ini" class="filter-select" style="padding:3px 6px">
-          <input type="date" id="cmp-a-fim" class="filter-select" style="padding:3px 6px">
+        <select id="cmp-target-sub" class="filter-select"></select>
+        <span id="cmp-target-dates" style="display:none;gap:4px;align-items:center">
+          <input type="date" id="cmp-target-ini" class="filter-select" style="padding:3px 6px">
+          <input type="date" id="cmp-target-fim" class="filter-select" style="padding:3px 6px">
         </span>
       </div>
     </div>
     <div class="cmp-vs">VS</div>
     <div class="cmp-box">
-      <h4 style="color:var(--accent)">Período B (Atual / Comparado)</h4>
+      <h4 style="color:var(--blue)">2. Base Histórica dos Mesmos Moldes</h4>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-        <select id="cmp-b-type" class="filter-select">
-          <option value="WEEK">Semana</option>
-          <option value="MONTH">Mês</option>
-          <option value="QUARTER">Trimestre</option>
-          <option value="SEMESTER">Semestre</option>
-          <option value="CUSTOM">De / Até</option>
+        <select id="cmp-base-mode" class="filter-select">
+          <option value="ALL_PREV">Todo o histórico anterior</option>
+          <option value="LAST_4W">Últimas 4 semanas anteriores</option>
+          <option value="LAST_12W">Últimas 12 semanas anteriores</option>
+          <option value="CUSTOM_BASE">Janela anterior personalizada</option>
         </select>
-        <select id="cmp-b-sub" class="filter-select"></select>
-        <span id="cmp-b-dates" style="display:none;gap:4px;align-items:center">
-          <input type="date" id="cmp-b-ini" class="filter-select" style="padding:3px 6px">
-          <input type="date" id="cmp-b-fim" class="filter-select" style="padding:3px 6px">
+        <span id="cmp-base-dates" style="display:none;gap:4px;align-items:center">
+          <input type="date" id="cmp-base-ini" class="filter-select" style="padding:3px 6px">
+          <input type="date" id="cmp-base-fim" class="filter-select" style="padding:3px 6px">
         </span>
       </div>
     </div>
@@ -517,22 +515,30 @@ footer span{color:var(--muted);font-size:12px}
   <div class="grid g4" style="margin-bottom:16px" id="cmp-kpis"></div>
 
   <div class="panel" style="margin-bottom:16px">
-    <h3>Comparativo por Causa de Refugo (Top 10 · Peças Refugadas)</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <h3 style="margin:0">Top 10 Maiores Desvios por Molde (Refugo Real vs. Esperado pelo Histórico)</h3>
+      <span class="pill a" id="cmp-mix-badge">Base pareada</span>
+    </div>
     <div class="chart tall"><canvas id="c-cmp-period"></canvas></div>
   </div>
 
   <div class="grid g2">
     <div class="panel">
-      <h3>Variação por Causa de Refugo</h3>
-      <div class="tablewrap"><table id="t-cmp-causes"></table></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0">Desempenho por Molde (Pareado)</h3>
+        <div class="seg" style="margin:0" role="group" aria-label="Ordenação de moldes">
+          <button type="button" id="cmp-sort-worse" aria-pressed="true">Piores desvios</button>
+          <button type="button" id="cmp-sort-best" aria-pressed="false">Maiores ganhos</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table id="t-cmp-molds"></table></div>
     </div>
     <div class="panel">
-      <h3>Variação por Cliente (Top 10)</h3>
+      <h3>Desempenho por Cliente (Ajustado ao Mix)</h3>
       <div class="tablewrap"><table id="t-cmp-clients"></table></div>
     </div>
   </div>
 </section>
-
 </main>
 
 <footer><button id="prev">← Anterior</button><span id="pg"></span><button id="next">Próximo →</button></footer>
@@ -1162,9 +1168,10 @@ let SELECTED_SUBPERIOD = '';    // chave do item escolhido no #sel-subperiod
 let CUSTOM_DATE_INI = '';
 let CUSTOM_DATE_FIM = '';
 
-// Estado do Comparativo entre Períodos (Slide 9)
-let CMP_A = { type: 'WEEK', sub: '', ini: '', fim: '' };
-let CMP_B = { type: 'WEEK', sub: '', ini: '', fim: '' };
+// Estado do Comparativo Ajustado ao Mix (Slide 9)
+let CMP_TARGET = { type: 'WEEK', sub: '', ini: '', fim: '' };
+let CMP_BASE   = { mode: 'ALL_PREV', ini: '', fim: '' };
+let CMP_SORT_WORSE = true;
 let CMP_INITIALIZED = false;
 let STATE = null;
 const charts = {};
@@ -2197,36 +2204,61 @@ const mk = {
     });
   },
   cmpPeriod(){
-    if (!LAST_CMP_DATA) return null;
-    const { rA, rB, stA, stB } = LAST_CMP_DATA;
-    const allC = new Set([...stA.causesList.map(c=>c.name), ...stB.causesList.map(c=>c.name)]);
-    const mA = new Map(stA.causesList.map(c=>[c.name, c.qtd]));
-    const mB = new Map(stB.causesList.map(c=>[c.name, c.qtd]));
-    const top10 = Array.from(allC).map(name => ({ name, qA: mA.get(name)||0, qB: mB.get(name)||0 }))
-      .sort((a,b) => Math.max(b.qA, b.qB) - Math.max(a.qA, a.qB))
+    if (!LAST_CMP_DATA || !LAST_CMP_DATA.pairedMolds) return null;
+    const top10 = [...LAST_CMP_DATA.pairedMolds]
+      .sort((a,b) => Math.abs(b.deltaRef) - Math.abs(a.deltaRef))
       .slice(0, 10);
 
     return new Chart($('#c-cmp-period'), {
       type: 'bar',
       data: {
-        labels: top10.map(x => x.name),
+        labels: top10.map(m => [m.code, m.desc.slice(0, 26)]),
         datasets: [
-          { label: `Período A (${rA.label})`, data: top10.map(x => x.qA), backgroundColor: css('--blue'), borderRadius: {topLeft:3,topRight:3}, maxBarThickness: 28 },
-          { label: `Período B (${rB.label})`, data: top10.map(x => x.qB), backgroundColor: css('--accent'), borderRadius: {topLeft:3,topRight:3}, maxBarThickness: 28 }
+          {
+            label: 'Esperado pelo histórico (pç)',
+            data: top10.map(m => Math.round(m.expectedRef)),
+            backgroundColor: css('--bar-muted'),
+            borderRadius: {topRight:3,bottomRight:3},
+            maxBarThickness: 16
+          },
+          {
+            label: 'Refugo real no período (pç)',
+            data: top10.map(m => m.qtdRef),
+            backgroundColor: top10.map(m => m.deltaRef > 0.5 ? css('--crit') : css('--accent')),
+            borderRadius: {topRight:3,bottomRight:3},
+            maxBarThickness: 16
+          }
         ]
       },
       options: {
+        indexAxis: 'y',
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        plugins: { legend: lg, tooltip: { ...tt(), callbacks: { label: c => `${c.dataset.label}: ${fmt(c.raw)} pç` } } },
+        plugins: {
+          legend: lg,
+          tooltip: {
+            ...tt(),
+            callbacks: {
+              title: i => {
+                const m = top10[i[0].dataIndex];
+                return `${m.code} - ${m.desc} (${m.client})`;
+              },
+              label: c => `${c.dataset.label}: ${fmt(c.raw)} pç`,
+              afterBody: i => {
+                const m = top10[i[0].dataIndex];
+                const sign = m.deltaRef > 0 ? '+' : '';
+                return [`Índice: ${pc(m.idxHist)} (hist.) → ${pc(m.idxAtual)} (atual)`, `Saldo: ${sign}${fmt(m.deltaRef)} pç`];
+              }
+            }
+          }
+        },
         scales: {
-          x: { grid: { display: false }, ticks: { maxRotation: 40, minRotation: 25, font: { size: 11 } } },
-          y: { grid: grid(), title: { display: true, text: 'Peças refugadas' }, ticks: { callback: v => fmt(v) } }
+          x: { grid: grid(), title: { display: true, text: 'Peças refugadas' }, ticks: { callback: v => fmt(v) } },
+          y: { grid: { display: false }, ticks: { font: { size: 11 } } }
         }
       }
-    });
-  }
+    });  }
 };
 
 const scen = [['Conservador',.25],['Moderado',.35],['Agressivo',.50]];
@@ -3226,7 +3258,7 @@ $('#btn-apply-dates').onclick = () => {
 
 
 /* ============================================================================
-   SLIDE 9: COMPARATIVO DEDICADO ENTRE DOIS PERÍODOS (PERÍODO A vs PERÍODO B)
+   SLIDE 9: COMPARATIVO AJUSTADO AO MIX DE MOLDES E CLIENTES (BASE HISTÓRICA)
    ============================================================================ */
 function syncCmpControls(){
   const tl = RAW_SERVER_PAYLOAD.timeline || [];
@@ -3235,154 +3267,287 @@ function syncCmpControls(){
 
   if (!CMP_INITIALIZED && tl.length > 0) {
     const weeks = buildPresetOptions('WEEK', RAW_SERVER_PAYLOAD);
-    if (weeks.length >= 2) {
-      CMP_A.type = 'WEEK'; CMP_A.sub = weeks[weeks.length - 2].key;
-      CMP_B.type = 'WEEK'; CMP_B.sub = weeks[weeks.length - 1].key;
-    } else if (weeks.length === 1) {
-      CMP_A.type = 'WEEK'; CMP_A.sub = weeks[0].key;
-      CMP_B.type = 'WEEK'; CMP_B.sub = weeks[0].key;
+    if (weeks.length >= 1) {
+      CMP_TARGET.type = 'WEEK';
+      CMP_TARGET.sub = weeks[weeks.length - 1].key;
     }
-    CMP_A.ini = minIso; CMP_A.fim = maxIso;
-    CMP_B.ini = minIso; CMP_B.fim = maxIso;
+    CMP_TARGET.ini = minIso;
+    CMP_TARGET.fim = maxIso;
+    CMP_BASE.ini = minIso;
+    CMP_BASE.fim = maxIso;
     CMP_INITIALIZED = true;
   }
 
-  [['a', CMP_A], ['b', CMP_B]].forEach(([side, cfg]) => {
-    const selType = $(`#cmp-${side}-type`);
-    const selSub  = $(`#cmp-${side}-sub`);
-    const spanDt  = $(`#cmp-${side}-dates`);
-    const inpIni  = $(`#cmp-${side}-ini`);
-    const inpFim  = $(`#cmp-${side}-fim`);
+  const selType = $('#cmp-target-type');
+  const selSub  = $('#cmp-target-sub');
+  const spanDt  = $('#cmp-target-dates');
+  const inpIni  = $('#cmp-target-ini');
+  const inpFim  = $('#cmp-target-fim');
 
-    selType.value = cfg.type;
-    inpIni.min = minIso; inpIni.max = maxIso;
-    inpFim.min = minIso; inpFim.max = maxIso;
-    if (!inpIni.value) inpIni.value = cfg.ini || minIso;
-    if (!inpFim.value) inpFim.value = cfg.fim || maxIso;
+  selType.value = CMP_TARGET.type;
+  inpIni.min = minIso; inpIni.max = maxIso;
+  inpFim.min = minIso; inpFim.max = maxIso;
+  if (!inpIni.value) inpIni.value = CMP_TARGET.ini || minIso;
+  if (!inpFim.value) inpFim.value = CMP_TARGET.fim || maxIso;
 
-    if (cfg.type === 'CUSTOM') {
-      selSub.style.display = 'none';
-      spanDt.style.display = 'inline-flex';
-    } else {
-      spanDt.style.display = 'none';
-      const opts = buildPresetOptions(cfg.type, RAW_SERVER_PAYLOAD);
-      if (opts.length > 0) {
-        selSub.innerHTML = opts.map(o => `<option value="${o.key}">${o.label}</option>`).join('');
-        if (opts.some(o => o.key === cfg.sub)) {
-          selSub.value = cfg.sub;
-        } else {
-          cfg.sub = opts[opts.length - 1].key;
-          selSub.value = cfg.sub;
-        }
-        selSub.style.display = 'inline-block';
+  if (CMP_TARGET.type === 'CUSTOM') {
+    selSub.style.display = 'none';
+    spanDt.style.display = 'inline-flex';
+  } else {
+    spanDt.style.display = 'none';
+    const opts = buildPresetOptions(CMP_TARGET.type, RAW_SERVER_PAYLOAD);
+    if (opts.length > 0) {
+      selSub.innerHTML = opts.map(o => `<option value="${o.key}">${o.label}</option>`).join('');
+      if (opts.some(o => o.key === CMP_TARGET.sub)) {
+        selSub.value = CMP_TARGET.sub;
       } else {
-        selSub.style.display = 'none';
+        CMP_TARGET.sub = opts[opts.length - 1].key;
+        selSub.value = CMP_TARGET.sub;
       }
+      selSub.style.display = 'inline-block';
+    } else {
+      selSub.style.display = 'none';
     }
-  });
+  }
+
+  $('#cmp-base-mode').value = CMP_BASE.mode;
+  const bDates = $('#cmp-base-dates');
+  const bIni = $('#cmp-base-ini');
+  const bFim = $('#cmp-base-fim');
+  bIni.min = minIso; bIni.max = maxIso;
+  bFim.min = minIso; bFim.max = maxIso;
+  if (!bIni.value) bIni.value = CMP_BASE.ini || minIso;
+  if (!bFim.value) bFim.value = CMP_BASE.fim || maxIso;
+  bDates.style.display = CMP_BASE.mode === 'CUSTOM_BASE' ? 'inline-flex' : 'none';
 }
 
-function getCmpSideRange(cfg){
-  if (cfg.type === 'CUSTOM') {
-    const ini = cfg.ini;
-    const fim = cfg.fim;
+function getTargetCmpRange(){
+  if (CMP_TARGET.type === 'CUSTOM') {
+    const ini = CMP_TARGET.ini;
+    const fim = CMP_TARGET.fim;
     return {
       ini,
       fim,
       label: (ini && fim) ? `${ini.split('-').reverse().join('/')} a ${fim.split('-').reverse().join('/')}` : 'Personalizado'
     };
   }
-  const opts = buildPresetOptions(cfg.type, RAW_SERVER_PAYLOAD);
-  const chosen = opts.find(o => o.key === cfg.sub) || opts[opts.length - 1];
+  const opts = buildPresetOptions(CMP_TARGET.type, RAW_SERVER_PAYLOAD);
+  const chosen = opts.find(o => o.key === CMP_TARGET.sub) || opts[opts.length - 1];
   return chosen ? { ini: chosen.ini, fim: chosen.fim, label: chosen.label } : { ini: '', fim: '', label: '—' };
+}
+
+function resolveHistoricalSnapshots(targetRange){
+  const snaps = Array.isArray(RAW_SERVER_PAYLOAD.periodSnapshots) ? RAW_SERVER_PAYLOAD.periodSnapshots : [];
+  if (!snaps.length || !targetRange.ini) return { snaps: [], label: 'Sem histórico' };
+
+  // Todos os blocos estritamente anteriores ao início do período analisado
+  const prevSnaps = snaps.filter(sp => {
+    const sFim = sp.isoFim || (sp.periodoFim ? sp.periodoFim.split('/').reverse().join('-') : '');
+    return sFim && sFim < targetRange.ini;
+  });
+
+  if (CMP_BASE.mode === 'LAST_4W') {
+    const slice = prevSnaps.slice(-4);
+    return {
+      snaps: slice,
+      label: slice.length ? `Últimas ${slice.length} sem. anteriores (${slice[0].periodoInicio} a ${slice[slice.length-1].periodoFim})` : 'Sem semanas anteriores'
+    };
+  }
+  if (CMP_BASE.mode === 'LAST_12W') {
+    const slice = prevSnaps.slice(-12);
+    return {
+      snaps: slice,
+      label: slice.length ? `Últimas ${slice.length} sem. anteriores (${slice[0].periodoInicio} a ${slice[slice.length-1].periodoFim})` : 'Sem semanas anteriores'
+    };
+  }
+  if (CMP_BASE.mode === 'CUSTOM_BASE' && CMP_BASE.ini && CMP_BASE.fim) {
+    const slice = snaps.filter(sp => {
+      const sIni = sp.isoInicio || (sp.periodoInicio ? sp.periodoInicio.split('/').reverse().join('-') : '');
+      const sFim = sp.isoFim || (sp.periodoFim ? sp.periodoFim.split('/').reverse().join('-') : '');
+      return sIni && sFim && sFim >= CMP_BASE.ini && sIni <= CMP_BASE.fim;
+    });
+    return {
+      snaps: slice,
+      label: `${CMP_BASE.ini.split('-').reverse().join('/')} a ${CMP_BASE.fim.split('-').reverse().join('/')}`
+    };
+  }
+
+  return {
+    snaps: prevSnaps,
+    label: prevSnaps.length ? `Histórico anterior (${prevSnaps[0].periodoInicio} a ${prevSnaps[prevSnaps.length-1].periodoFim})` : 'Sem histórico anterior'
+  };
 }
 
 let LAST_CMP_DATA = null;
 
 function renderPeriodComparison(){
   syncCmpControls();
-  const rA = getCmpSideRange(CMP_A);
-  const rB = getCmpSideRange(CMP_B);
+  const rTarget = getTargetCmpRange();
+  const stTarget = computeAnalytics(RAW_SERVER_PAYLOAD, SELECTED_CLIENTS, 'CUSTOM', rTarget);
+  const histInfo = resolveHistoricalSnapshots(rTarget);
 
-  const stA = computeAnalytics(RAW_SERVER_PAYLOAD, SELECTED_CLIENTS, 'CUSTOM', rA);
-  const stB = computeAnalytics(RAW_SERVER_PAYLOAD, SELECTED_CLIENTS, 'CUSTOM', rB);
-  LAST_CMP_DATA = { rA, rB, stA, stB };
+  // Consolidar histórico anterior por chave canônica de molde (produto SAP)
+  const histProdMap = new Map(); // canonicalKey -> { prod, ref, periodsCount }
+  histInfo.snaps.forEach(sp => {
+    const seenInSnap = new Set();
+    (sp.products || []).forEach(p => {
+      const meta = parseProdMeta(p.produto);
+      const qP = Number(p.qtdProd) || 0;
+      const qR = Number(p.qtdRef) || 0;
+      if (qP <= 0 && qR <= 0) return;
+      if (!histProdMap.has(meta.canonicalKey)) {
+        histProdMap.set(meta.canonicalKey, { prod: 0, ref: 0, periods: 0 });
+      }
+      const cur = histProdMap.get(meta.canonicalKey);
+      cur.prod += qP;
+      cur.ref  += qR;
+      if (!seenInSnap.has(meta.canonicalKey)) {
+        cur.periods += 1;
+        seenInSnap.add(meta.canonicalKey);
+      }
+    });
+  });
 
-  const diffProd = stB.totalProd - stA.totalProd;
-  const pctProd  = stA.totalProd > 0 ? (diffProd / stA.totalProd) * 100 : 0;
+  // Cruzar cada molde ativo no Período Analisado com seu próprio histórico
+  const pairedMolds = [];
+  const newMolds = [];
 
-  const diffRef  = stB.totalRef - stA.totalRef;
-  const pctRef   = stA.totalRef > 0 ? (diffRef / stA.totalRef) * 100 : 0;
+  stTarget.rawProducts.forEach(p => {
+    if (p.qtdProd <= 0 && p.qtdRef <= 0) return;
+    const h = histProdMap.get(p.canonicalKey);
+    const idxAtual = p.qtdProd > 0 ? (p.qtdRef / p.qtdProd) * 100 : 0;
 
-  const diffIdxPP = stB.globalIdx - stA.globalIdx;
-  const relIdxPct = stA.globalIdx > 0 ? (diffIdxPP / stA.globalIdx) * 100 : 0;
+    if (h && h.prod > 0) {
+      const idxHist = (h.ref / h.prod) * 100;
+      const expectedRef = p.qtdProd * (h.ref / h.prod);
+      const deltaRef = p.qtdRef - expectedRef; // negativo = economizou refugo vs histórico
+      const deltaIdxPP = idxAtual - idxHist;
+      pairedMolds.push({
+        code: p.code,
+        desc: p.desc,
+        client: p.client,
+        qtdProd: p.qtdProd,
+        qtdRef: p.qtdRef,
+        expectedRef,
+        deltaRef,
+        idxAtual,
+        idxHist,
+        deltaIdxPP,
+        histPeriods: h.periods
+      });
+    } else {
+      newMolds.push({
+        code: p.code,
+        desc: p.desc,
+        client: p.client,
+        qtdProd: p.qtdProd,
+        qtdRef: p.qtdRef,
+        idxAtual
+      });
+    }
+  });
+
+  const sumProdPaired = pairedMolds.reduce((a,m)=>a+m.qtdProd, 0);
+  const sumRefPaired  = pairedMolds.reduce((a,m)=>a+m.qtdRef, 0);
+  const sumExpPaired  = pairedMolds.reduce((a,m)=>a+m.expectedRef, 0);
+  const netDeltaRef   = sumRefPaired - sumExpPaired;
+
+  const idxRealPaired = sumProdPaired > 0 ? (sumRefPaired / sumProdPaired) * 100 : 0;
+  const idxExpPaired  = sumProdPaired > 0 ? (sumExpPaired / sumProdPaired) * 100 : 0;
+  const netDeltaIdxPP = idxRealPaired - idxExpPaired;
+
+  const sumNewRef = newMolds.reduce((a,m)=>a+m.qtdRef, 0);
+  const totalActiveMolds = pairedMolds.length + newMolds.length;
+  const coveragePct = stTarget.totalProd > 0 ? (sumProdPaired / stTarget.totalProd) * 100 : 0;
+
+  const improvedCount = pairedMolds.filter(m => m.deltaIdxPP < -0.05).length;
+  const worsenedCount = pairedMolds.filter(m => m.deltaIdxPP > 0.05).length;
+
+  LAST_CMP_DATA = { rTarget, histInfo, pairedMolds, newMolds };
 
   const sign = n => n > 0 ? '+' : '';
-  const clsRef = diffRef > 0 ? 'delta-up' : (diffRef < 0 ? 'delta-dn' : 'delta-eq');
-  const clsIdx = diffIdxPP > 0 ? 'delta-up' : (diffIdxPP < 0 ? 'delta-dn' : 'delta-eq');
+  const clsNetRef = netDeltaRef > 0.5 ? 'delta-up' : (netDeltaRef < -0.5 ? 'delta-dn' : 'delta-eq');
+  const clsNetIdx = netDeltaIdxPP > 0.01 ? 'delta-up' : (netDeltaIdxPP < -0.01 ? 'delta-dn' : 'delta-eq');
 
-  $('#h9').textContent = `Comparativo: ${rA.label} vs. ${rB.label}`;
+  $('#h9').textContent = `${rTarget.label} vs. ${histInfo.label}`;
+  $('#cmp-mix-badge').textContent = `${pairedMolds.length} de ${totalActiveMolds} moldes com histórico (${pc(coveragePct,1)} da prod.)`;
 
   $('#cmp-kpis').innerHTML = `
-    <div class="panel kpi">
-      <div class="lbl">Produção Bruta (B vs A)</div>
-      <div class="val">${(stB.totalProd / 1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} M</div>
-      <div class="sub">A: ${fmt(stA.totalProd)} · <strong>${sign(pctProd)}${pc(pctProd,1)}</strong></div>
+    <div class="panel kpi hot">
+      <div class="lbl">Refugo Real vs. Esperado (Mix)</div>
+      <div class="val">${fmt(sumRefPaired)}</div>
+      <div class="sub">Esperado: ${fmt(sumExpPaired)} pç · <span class="${clsNetRef}">${sign(netDeltaRef)}${fmt(netDeltaRef)} pç</span></div>
     </div>
     <div class="panel kpi hot">
-      <div class="lbl">Refugo Total (B vs A)</div>
-      <div class="val">${fmt(stB.totalRef)}</div>
-      <div class="sub">A: ${fmt(stA.totalRef)} · <span class="${clsRef}">${sign(diffRef)}${fmt(diffRef)} pç (${sign(pctRef)}${pc(pctRef,1)})</span></div>
-    </div>
-    <div class="panel kpi hot">
-      <div class="lbl">Índice Global (B vs A)</div>
-      <div class="val">${pc(stB.globalIdx)}</div>
-      <div class="sub">A: ${pc(stA.globalIdx)} · <span class="${clsIdx}">${sign(diffIdxPP)}${diffIdxPP.toFixed(2).replace('.',',')} p.p. (${sign(relIdxPct)}${pc(relIdxPct,1)})</span></div>
+      <div class="lbl">Índice Real vs. Padrão Histórico</div>
+      <div class="val">${pc(idxRealPaired)}</div>
+      <div class="sub">Padrão mix: ${pc(idxExpPaired)} · <span class="${clsNetIdx}">${sign(netDeltaIdxPP)}${netDeltaIdxPP.toFixed(2).replace('.',',')} p.p.</span></div>
     </div>
     <div class="panel kpi">
-      <div class="lbl">Produtos Ativos</div>
-      <div class="val">${stB.activeCount}</div>
-      <div class="sub">Período A: ${stA.activeCount} produtos</div>
+      <div class="lbl">Balanço de Moldes Pareados</div>
+      <div class="val"><span class="acc-t">${improvedCount}</span> / <span class="crit-t">${worsenedCount}</span></div>
+      <div class="sub">${improvedCount} melhoraram · ${worsenedCount} pioraram</div>
+    </div>
+    <div class="panel kpi">
+      <div class="lbl">Moldes Novos (Sem Histórico)</div>
+      <div class="val">${newMolds.length}</div>
+      <div class="sub">${fmt(sumNewRef)} pç refugadas fora da base</div>
     </div>
   `;
 
-  // Tabela de Variação por Causa
-  const allCauses = new Set([...stA.causesList.map(c=>c.name), ...stB.causesList.map(c=>c.name)]);
-  const mapA = new Map(stA.causesList.map(c=>[c.name, c.qtd]));
-  const mapB = new Map(stB.causesList.map(c=>[c.name, c.qtd]));
-  const cmpCauses = Array.from(allCauses).map(name => {
-    const qA = mapA.get(name) || 0;
-    const qB = mapB.get(name) || 0;
-    const dQ = qB - qA;
-    const dP = qA > 0 ? (dQ / qA) * 100 : (qB > 0 ? 100 : 0);
-    return { name, qA, qB, dQ, dP };
-  }).sort((a,b) => Math.max(b.qA, b.qB) - Math.max(a.qA, a.qB));
+  // Tabela 1: Desempenho por Molde Pareado
+  const sortedMolds = [...pairedMolds].sort((a,b) => CMP_SORT_WORSE ? (b.deltaRef - a.deltaRef) : (a.deltaRef - b.deltaRef));
+  $('#t-cmp-molds').innerHTML = `<tr><th class="l">Molde (Produto)</th><th>Prod.</th><th>Hist.</th><th>Atual</th><th>Δ p.p.</th><th>Saldo (pç)</th></tr>` +
+    (sortedMolds.length === 0
+      ? `<tr><td colspan="6" class="l" style="color:var(--muted)">Nenhum molde com histórico anterior na janela selecionada.</td></tr>`
+      : sortedMolds.slice(0, 15).map(m => {
+          const cls = m.deltaRef > 0.5 ? 'delta-up' : (m.deltaRef < -0.5 ? 'delta-dn' : 'delta-eq');
+          return `<tr>
+            <td class="l"><strong>${m.code}</strong> · ${m.desc.slice(0, 24)}<br><span style="font-size:11px;color:var(--muted)">${m.client} (${m.histPeriods} per. hist.)</span></td>
+            <td>${fmt(m.qtdProd)}</td>
+            <td>${pc(m.idxHist)}</td>
+            <td><strong>${pc(m.idxAtual)}</strong></td>
+            <td class="${cls}">${sign(m.deltaIdxPP)}${m.deltaIdxPP.toFixed(2).replace('.',',')}</td>
+            <td class="${cls}">${sign(m.deltaRef)}${fmt(m.deltaRef)}</td>
+          </tr>`;
+        }).join(''));
 
-  $('#t-cmp-causes').innerHTML = `<tr><th class="l">Causa de Refugo</th><th>Período A</th><th>Período B</th><th>Δ Peças</th><th>Δ %</th></tr>` +
-    cmpCauses.slice(0, 12).map(c => {
-      const cls = c.dQ > 0 ? 'delta-up' : (c.dQ < 0 ? 'delta-dn' : 'delta-eq');
-      return `<tr><td class="l">${c.name}</td><td>${fmt(c.qA)}</td><td>${fmt(c.qB)}</td><td class="${cls}">${sign(c.dQ)}${fmt(c.dQ)}</td><td class="${cls}">${sign(c.dP)}${pc(c.dP,1)}</td></tr>`;
-    }).join('');
+  // Tabela 2: Consolidado por Cliente (Ajustado ao Mix dos seus próprios moldes)
+  const cliAgg = new Map();
+  pairedMolds.forEach(m => {
+    if (!cliAgg.has(m.client)) cliAgg.set(m.client, { client: m.client, count: 0, prod: 0, ref: 0, exp: 0 });
+    const c = cliAgg.get(m.client);
+    c.count += 1;
+    c.prod  += m.qtdProd;
+    c.ref   += m.qtdRef;
+    c.exp   += m.expectedRef;
+  });
+  const cliRows = Array.from(cliAgg.values()).map(c => {
+    const iAtual = c.prod > 0 ? (c.ref / c.prod) * 100 : 0;
+    const iExp   = c.prod > 0 ? (c.exp / c.prod) * 100 : 0;
+    const dPP    = iAtual - iExp;
+    const dRef   = c.ref - c.exp;
+    return { ...c, iAtual, iExp, dPP, dRef };
+  }).sort((a,b) => Math.abs(b.dRef) - Math.abs(a.dRef));
 
-  // Tabela de Variação por Cliente
-  const allClis = new Set([...stA.cliList.map(f=>f.client), ...stB.cliList.map(f=>f.client)]);
-  const cMapA = new Map(stA.cliList.map(f=>[f.client, f]));
-  const cMapB = new Map(stB.cliList.map(f=>[f.client, f]));
-  const cmpClis = Array.from(allClis).map(cli => {
-    const fA = cMapA.get(cli) || { ref: 0, idx: 0 };
-    const fB = cMapB.get(cli) || { ref: 0, idx: 0 };
-    const dRef = fB.ref - fA.ref;
-    const dIdx = fB.idx - fA.idx;
-    return { client: cli, refA: fA.ref, refB: fB.ref, idxA: fA.idx, idxB: fB.idx, dRef, dIdx };
-  }).sort((a,b) => Math.max(b.refA, b.refB) - Math.max(a.refA, a.refB));
+  $('#t-cmp-clients').innerHTML = `<tr><th class="l">Cliente</th><th>Moldes</th><th>Hist. Mix</th><th>Atual</th><th>Δ p.p.</th><th>Saldo (pç)</th></tr>` +
+    (cliRows.length === 0
+      ? `<tr><td colspan="6" class="l" style="color:var(--muted)">Sem dados pareados para clientes.</td></tr>`
+      : cliRows.slice(0, 12).map(c => {
+          const cls = c.dRef > 0.5 ? 'delta-up' : (c.dRef < -0.5 ? 'delta-dn' : 'delta-eq');
+          return `<tr>
+            <td class="l"><strong>${c.client}</strong></td>
+            <td>${c.count}</td>
+            <td>${pc(c.iExp)}</td>
+            <td><strong>${pc(c.iAtual)}</strong></td>
+            <td class="${cls}">${sign(c.dPP)}${c.dPP.toFixed(2).replace('.',',')}</td>
+            <td class="${cls}">${sign(c.dRef)}${fmt(c.dRef)}</td>
+          </tr>`;
+        }).join(''));
 
-  $('#t-cmp-clients').innerHTML = `<tr><th class="l">Cliente</th><th>Ref. A</th><th>Ref. B</th><th>Índice A</th><th>Índice B</th><th>Δ Índice</th></tr>` +
-    cmpClis.slice(0, 10).map(f => {
-      const cls = f.dIdx > 0.01 ? 'delta-up' : (f.dIdx < -0.01 ? 'delta-dn' : 'delta-eq');
-      return `<tr><td class="l"><strong>${f.client}</strong></td><td>${fmt(f.refA)}</td><td>${fmt(f.refB)}</td><td>${pc(f.idxA)}</td><td>${pc(f.idxB)}</td><td class="${cls}">${sign(f.dIdx)}${f.dIdx.toFixed(2).replace('.',',')} p.p.</td></tr>`;
-    }).join('');
+  $('#cmp-sort-worse').setAttribute('aria-pressed', CMP_SORT_WORSE);
+  $('#cmp-sort-best').setAttribute('aria-pressed', !CMP_SORT_WORSE);
 
-  // Atualizar gráfico comparativo se já instanciado
   if (charts.cmpPeriod) {
     charts.cmpPeriod.destroy();
     delete charts.cmpPeriod;
@@ -3393,26 +3558,37 @@ function renderPeriodComparison(){
   }
 }
 
-[['a', CMP_A], ['b', CMP_B]].forEach(([side, cfg]) => {
-  $(`#cmp-${side}-type`).onchange = (e) => {
-    cfg.type = e.target.value;
-    cfg.sub = '';
-    renderPeriodComparison();
-  };
-  $(`#cmp-${side}-sub`).onchange = (e) => {
-    cfg.sub = e.target.value;
-    renderPeriodComparison();
-  };
-  $(`#cmp-${side}-ini`).onchange = (e) => {
-    cfg.ini = e.target.value;
-    if (cfg.ini && cfg.fim && cfg.fim >= cfg.ini) renderPeriodComparison();
-  };
-  $(`#cmp-${side}-fim`).onchange = (e) => {
-    cfg.fim = e.target.value;
-    if (cfg.ini && cfg.fim && cfg.fim >= cfg.ini) renderPeriodComparison();
-  };
-});
-
+$('#cmp-target-type').onchange = (e) => {
+  CMP_TARGET.type = e.target.value;
+  CMP_TARGET.sub = '';
+  renderPeriodComparison();
+};
+$('#cmp-target-sub').onchange = (e) => {
+  CMP_TARGET.sub = e.target.value;
+  renderPeriodComparison();
+};
+$('#cmp-target-ini').onchange = (e) => {
+  CMP_TARGET.ini = e.target.value;
+  if (CMP_TARGET.ini && CMP_TARGET.fim && CMP_TARGET.fim >= CMP_TARGET.ini) renderPeriodComparison();
+};
+$('#cmp-target-fim').onchange = (e) => {
+  CMP_TARGET.fim = e.target.value;
+  if (CMP_TARGET.ini && CMP_TARGET.fim && CMP_TARGET.fim >= CMP_TARGET.ini) renderPeriodComparison();
+};
+$('#cmp-base-mode').onchange = (e) => {
+  CMP_BASE.mode = e.target.value;
+  renderPeriodComparison();
+};
+$('#cmp-base-ini').onchange = (e) => {
+  CMP_BASE.ini = e.target.value;
+  if (CMP_BASE.ini && CMP_BASE.fim && CMP_BASE.fim >= CMP_BASE.ini) renderPeriodComparison();
+};
+$('#cmp-base-fim').onchange = (e) => {
+  CMP_BASE.fim = e.target.value;
+  if (CMP_BASE.ini && CMP_BASE.fim && CMP_BASE.fim >= CMP_BASE.ini) renderPeriodComparison();
+};
+$('#cmp-sort-worse').onclick = () => { CMP_SORT_WORSE = true; renderPeriodComparison(); };
+$('#cmp-sort-best').onclick  = () => { CMP_SORT_WORSE = false; renderPeriodComparison(); };
 /* ============================================================================
    NAVEGAÇÃO E INICIALIZAÇÃO
    ============================================================================ */
