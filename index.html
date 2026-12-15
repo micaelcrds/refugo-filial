@@ -300,7 +300,7 @@ footer span{color:var(--muted);font-size:12px}
 <div class="wrap" id="app-wrap" style="display:none">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v23</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v24</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -318,7 +318,7 @@ footer span{color:var(--muted);font-size:12px}
       <div class="ms-wrap" id="client-ms">
         <button type="button" class="ms-btn" id="btn-client-ms" aria-expanded="false">Todos os Clientes ▾</button>
         <div class="ms-panel" id="panel-client-ms">
-          <input type="text" class="ms-search" id="inp-client-search" placeholder="Buscar cliente...">
+          <input type="search" class="ms-search" id="inp-client-search" name="cli_filter_q" placeholder="Buscar cliente..." autocomplete="off">
           <div class="ms-actions">
             <button type="button" id="btn-cli-all">Todos</button>
             <button type="button" id="btn-cli-none">Limpar</button>
@@ -330,7 +330,7 @@ footer span{color:var(--muted);font-size:12px}
     <div class="filter-group">
       <label for="inp-prod-search">Produto:</label>
       <div class="prod-search-wrap" id="prod-search-wrap">
-        <input type="text" id="inp-prod-search" class="prod-search-inp" placeholder="Código SAP ou descrição..." autocomplete="off">
+        <input type="search" id="inp-prod-search" name="prod_filter_q" class="prod-search-inp" placeholder="Código SAP ou descrição..." autocomplete="off" data-lpignore="true">
         <button type="button" id="btn-prod-clear" class="prod-search-clr" title="Limpar busca de produto" aria-label="Limpar busca de produto">×</button>
         <div class="prod-ac-panel" id="prod-ac-panel"></div>
       </div>
@@ -3742,6 +3742,9 @@ function showLoginScreen(errText){
 }
 
 function showDashboardScreen(){
+  PRODUCT_QUERY = '';
+  if ($('#inp-prod-search')) $('#inp-prod-search').value = '';
+  if ($('#btn-prod-clear')) $('#btn-prod-clear').style.display = 'none';
   $('#login-screen').style.display = 'none';
   $('#app-wrap').style.display = 'block';
   Object.values(charts).forEach(c => c.resize());
