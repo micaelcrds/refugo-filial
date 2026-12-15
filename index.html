@@ -263,44 +263,10 @@ footer span{color:var(--muted);font-size:12px}
 </head>
 <body>
 
-<!-- TELA DE LOGIN -->
-<div class="login-screen" id="login-screen" style="display:none">
-  <div class="login-card">
-    <div class="login-brand">
-      <div>
-        <p class="eyebrow">Tutiplast · Injeção Termoplástica</p>
-        <h2>Controle de Refugo Filial</h2>
-      </div>
-      <button type="button" class="btn-theme" id="btn-theme-login" title="Alternar tema">☀</button>
-    </div>
-    <p class="login-sub">Informe seu usuário e senha cadastrados na planilha de controle para acessar os indicadores.</p>
-    <div id="login-msg" class="msg-box"></div>
-    <form id="login-form" autocomplete="on">
-      <div class="field">
-        <label for="login-user">Usuário</label>
-        <input type="text" id="login-user" name="username" placeholder="Ex: admin ou visualizador" required autocomplete="username">
-      </div>
-      <div class="field">
-        <label for="login-pass">Senha</label>
-        <input type="password" id="login-pass" name="password" placeholder="Digite sua senha" required autocomplete="current-password">
-      </div>
-      <div class="field" id="login-api-wrap" style="display:none">
-        <label for="login-api">URL do Web App (Google Apps Script)</label>
-        <input type="text" id="login-api" placeholder="https://script.google.com/macros/s/.../exec">
-      </div>
-      <button type="submit" class="btn-login" id="btn-login">Entrar no Painel</button>
-    </form>
-    <div class="login-foot">
-      <button type="button" id="btn-toggle-login-api" style="background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:0;text-decoration:underline">Configurar URL da API</button>
-      <span>Acesso restrito · v23</span>
-    </div>
-  </div>
-</div>
-
 <div class="wrap" id="app-wrap" style="display:none">
 <header>
   <div class="brand">
-    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v24</span></h1>
+    <h1>Refugo Filial · Tutiplast · Injeção Termoplástica <span style="font-size:11px;color:var(--muted);font-weight:400">v25</span></h1>
     <div class="brand-right">
       <span id="hdr-meta"><i class="status-dot" id="sync-dot"></i> <span id="hdr-text">Aguardando sincronização...</span></span>
       <button class="btn-theme" id="btn-theme" title="Alternar entre modo claro e escuro">☀ Modo Claro</button>
@@ -318,7 +284,7 @@ footer span{color:var(--muted);font-size:12px}
       <div class="ms-wrap" id="client-ms">
         <button type="button" class="ms-btn" id="btn-client-ms" aria-expanded="false">Todos os Clientes ▾</button>
         <div class="ms-panel" id="panel-client-ms">
-          <input type="search" class="ms-search" id="inp-client-search" name="cli_filter_q" placeholder="Buscar cliente..." autocomplete="off">
+          <input type="search" class="ms-search" id="inp-client-search" name="cli_filter_q" placeholder="Buscar cliente..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
           <div class="ms-actions">
             <button type="button" id="btn-cli-all">Todos</button>
             <button type="button" id="btn-cli-none">Limpar</button>
@@ -330,7 +296,7 @@ footer span{color:var(--muted);font-size:12px}
     <div class="filter-group">
       <label for="inp-prod-search">Produto:</label>
       <div class="prod-search-wrap" id="prod-search-wrap">
-        <input type="search" id="inp-prod-search" name="prod_filter_q" class="prod-search-inp" placeholder="Código SAP ou descrição..." autocomplete="off" data-lpignore="true">
+        <input type="search" id="inp-prod-search" name="prod_filter_q" class="prod-search-inp" placeholder="Código SAP ou descrição..." autocomplete="off" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')">
         <button type="button" id="btn-prod-clear" class="prod-search-clr" title="Limpar busca de produto" aria-label="Limpar busca de produto">×</button>
         <div class="prod-ac-panel" id="prod-ac-panel"></div>
       </div>
@@ -619,6 +585,42 @@ footer span{color:var(--muted);font-size:12px}
 
 <!-- RELATÓRIO EXECUTIVO PARA IMPRESSÃO / PDF (2 PÁGINAS A4) -->
 <div id="print-report" aria-hidden="true"></div>
+
+<!-- TELA DE LOGIN -->
+<div class="login-screen" id="login-screen" style="display:none">
+  <div class="login-card">
+    <div class="login-brand">
+      <div>
+        <p class="eyebrow">Tutiplast · Injeção Termoplástica</p>
+        <h2>Controle de Refugo Filial</h2>
+      </div>
+      <button type="button" class="btn-theme" id="btn-theme-login" title="Alternar tema">☀</button>
+    </div>
+    <p class="login-sub">Informe seu usuário e senha cadastrados na planilha de controle para acessar os indicadores.</p>
+    <div id="login-msg" class="msg-box"></div>
+    <form id="login-form" autocomplete="on">
+      <div class="field">
+        <label for="login-user">Usuário</label>
+        <input type="text" id="login-user" name="username" placeholder="Ex: admin ou visualizador" required autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="login-pass">Senha</label>
+        <input type="password" id="login-pass" name="password" placeholder="Digite sua senha" required autocomplete="current-password">
+      </div>
+      <div class="field" id="login-api-wrap" style="display:none">
+        <label for="login-api">URL do Web App (Google Apps Script)</label>
+        <input type="text" id="login-api" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <button type="submit" class="btn-login" id="btn-login">Entrar no Painel</button>
+    </form>
+    <div class="login-foot">
+      <button type="button" id="btn-toggle-login-api" style="background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:0;text-decoration:underline">Configurar URL da API</button>
+      <span>Acesso restrito · v25</span>
+    </div>
+  </div>
+</div>
+
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -3741,13 +3743,21 @@ function showLoginScreen(errText){
   setTimeout(() => { $('#login-user').focus(); }, 50);
 }
 
-function showDashboardScreen(){
+function clearProdSearchHard(){
   PRODUCT_QUERY = '';
-  if ($('#inp-prod-search')) $('#inp-prod-search').value = '';
-  if ($('#btn-prod-clear')) $('#btn-prod-clear').style.display = 'none';
+  const inp = $('#inp-prod-search');
+  if (inp && inp.value !== '') inp.value = '';
+  const clr = $('#btn-prod-clear');
+  if (clr) clr.style.display = 'none';
+}
+
+function showDashboardScreen(){
+  clearProdSearchHard();
   $('#login-screen').style.display = 'none';
   $('#app-wrap').style.display = 'block';
   Object.values(charts).forEach(c => c.resize());
+  setTimeout(clearProdSearchHard, 80);
+  setTimeout(clearProdSearchHard, 350);
 }
 
 $('#btn-toggle-login-api').onclick = () => {
